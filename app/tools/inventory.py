@@ -1,0 +1,24 @@
+from sqlalchemy import select
+
+from app.domain.models import Product
+from app.tools.base import Tool
+
+
+class CheckInventoryTool(Tool):
+    name = "check_inventory"
+    description = "Checks product stock for an order."
+
+    async def execute(self, *, session, product_id: int, quantity: int) -> dict:
+        product = (
+            await session.execute(select(Product).where(Product.id == product_id))
+        ).scalar_one()
+        return {
+            "product": product,
+            "required": quantity,
+            "available": product.stock,
+            "shortage": max(quantity - product.stock, 0),
+        }
+
+    async def reserve(self, *, session, product: Product, quantity: int) -> None:
+        product.stock -= quantity
+        await session.flush()

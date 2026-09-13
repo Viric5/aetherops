@@ -1,0 +1,33 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://aetherops:aetherops@postgres:5432/aetherops
+      LLM_ENABLED: "${LLM_ENABLED:-false}"
+      LLM_BASE_URL: "https://openrouter.ai/api/v1"
+      LLM_API_KEY: "${OPENROUTER_API_KEY:-}"
+      LLM_MODEL: "nvidia/nemotron-3.5-lightning:free"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: aetherops
+      POSTGRES_PASSWORD: aetherops
+      POSTGRES_DB: aetherops
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aetherops -d aetherops"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
