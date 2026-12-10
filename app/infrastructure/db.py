@@ -22,6 +22,12 @@ def _ensure_owner_columns(connection):
         connection.exec_driver_sql(
             "ALTER TABLE suppliers ADD COLUMN product_id INTEGER"
         )
+    if "products" in inspector.get_table_names() and "source_url" not in {
+        column["name"] for column in inspector.get_columns("products")
+    }:
+        connection.exec_driver_sql(
+            "ALTER TABLE products ADD COLUMN source_url VARCHAR(2048)"
+        )
 
 
 def _sync_postgres_sequences(connection):

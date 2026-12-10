@@ -20,7 +20,7 @@ The workflow works without an LLM. The agent layer has explicit `Agent`, `Tool`,
 
 The Russian Shopping Assistant at `/ui/shopper.html` compares your catalog products against a buyer's request, quantity, budget, and current stock. Recommendations are deterministic; an optional model explains the ranked options but cannot change them or place an order. Selected products enter the supplier, risk, finance, and human-approval workflow.
 
-New workspaces start empty: no fictional companies, products, or suppliers are created. Add your company, catalog, and product-specific suppliers in **Настроить данные компании**. The agents can only analyze facts you have entered.
+New workspaces start empty: no fictional companies, products, or suppliers are created. Import products from a public catalog or add them manually; company selection is not required. Warehouse stock and supplier offers are separate facts that you enter yourself.
 
 ## Run in VS Code
 
@@ -77,12 +77,20 @@ The API documentation is available at `/docs` on the deployed host.
 
 ## Add your data
 
-The UI creates a private workspace automatically. Open `/ui/shopper.html` and add a company, one or more products with real prices and stock, and suppliers linked to each product. Alternatively, API clients can create these records after calling `POST /auth/guest`:
+The UI creates a private workspace automatically. On `/ui/` or `/ui/shopper.html`, import a public HTTPS catalog page or add products manually. Imports read only embedded Schema.org `Product`/`ItemList` data with EUR prices; the page must be accessible without login and must not redirect. Imported availability is not treated as your warehouse stock: enter your own stock quantity, or leave it at zero. Add suppliers linked to each product when you want the agents to evaluate coverage, supplier risk, and procurement cost. Orders no longer require a company record.
+
+API clients can import products after calling `POST /auth/guest`:
+
+```bash
+curl -b aetherops.cookies -X POST http://127.0.0.1:8000/products/import \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://YOUR_PUBLIC_CATALOG_URL","initial_stock":0}'
+```
+
+Or create products and suppliers manually:
 
 ```bash
 curl -c aetherops.cookies -X POST http://127.0.0.1:8000/auth/guest
-curl -b aetherops.cookies -X POST http://127.0.0.1:8000/customers \
-  -H "Content-Type: application/json" -d '{"name":"Your company"}'
 curl -b aetherops.cookies -X POST http://127.0.0.1:8000/products \
   -H "Content-Type: application/json" -d '{"name":"Your product","price":120,"stock":180}'
 curl -b aetherops.cookies -X POST http://127.0.0.1:8000/suppliers \
@@ -95,7 +103,7 @@ Then submit an order using the IDs returned by the API; send the cookie on all f
 ```bash
 curl -b aetherops.cookies -X POST http://127.0.0.1:8000/orders \
   -H "Content-Type: application/json" \
-  -d '{"customer_id":CUSTOMER_ID,"items":[{"product_id":PRODUCT_ID,"quantity":500}]}'
+  -d '{"items":[{"product_id":PRODUCT_ID,"quantity":500}]}'
 ```
 
 Then inspect the workflow:

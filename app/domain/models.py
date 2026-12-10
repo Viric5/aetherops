@@ -37,6 +37,7 @@ class Product(Base):
     price: Mapped[float] = mapped_column(Float, nullable=False)
     stock: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     owner_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
 
 class Supplier(Base):
     __tablename__ = "suppliers"

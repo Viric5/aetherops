@@ -9,7 +9,7 @@ class OrderItem(BaseModel):
     quantity: int = Field(gt=0)
 
 class OrderCreate(BaseModel):
-    customer_id: int
+    customer_id: int | None = None
     items: list[OrderItem] = Field(min_length=1, max_length=1)
 
 class CustomerCreate(BaseModel):
@@ -19,6 +19,10 @@ class ProductCreate(BaseModel):
     name: Name
     price: float = Field(gt=0)
     stock: int = Field(ge=0)
+
+class CatalogImportRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=2048)
+    initial_stock: int = Field(default=0, ge=0, le=1_000_000)
 
 class SupplierCreate(BaseModel):
     product_id: int

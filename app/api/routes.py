@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.helpers import log_event
+from app.catalog_import import CatalogImportError, import_catalog
 from app.auth import (
     SESSION_COOKIE,
     create_session_token,
@@ -13,6 +14,7 @@ from app.auth import (
 )
 from app.api.schemas import (
     ApprovalAction,
+    CatalogImportRequest,
     CustomerCreate,
     OrderCreate,
     OrderResponse,
@@ -72,7 +74,10 @@ async def list_customers(
 ):
     customers = (await session.execute(
         select(Customer)
-        .where(Customer.owner_id == owner_id)
+        .where(
+            Customer.owner_id == owner_id,
+            Customer.name != "Внутренний заказ",
+        )
         .order_by(Customer.id)
     )).scalars().all()
     return [{"id": customer.id, "name": customer.name} for customer in customers]
@@ -100,9 +105,67 @@ async def list_products(
         .order_by(Product.id)
     )).scalars().all()
     return [
-        {"id": product.id, "name": product.name, "price": product.price, "stock": product.stock}
+        {
+            "id": product.id,
+            "name": product.name,
+            "price": product.price,
+            "stock": product.stock,
+            "source_url": product.source_url,
+        }
         for product in products
     ]
+
+@router.post("/products/import", status_code=201)
+async def import_products(
+    payload: CatalogImportRequest,
+    owner_id: str = Depends(require_guest_session),
+    session: AsyncSession = Depends(get_session),
+):
+    source_url = payload.url.strip()
+    try:
+        catalog_products = await import_catalog(source_url)
+    except CatalogImportError as error:
+        raise HTTPException(422, str(error)) from error
+
+    imported = []
+    skipped = 0
+    for item in catalog_products:
+        existing = (await session.execute(
+            select(Product).where(
+                Product.owner_id == owner_id,
+                Product.name == item.name,
+                Product.source_url == source_url,
+            )
+        )).scalar_one_or_none()
+        if existing:
+            skipped += 1
+            continue
+        product = Product(
+            name=item.name,
+            price=item.price,
+            stock=payload.initial_stock,
+            owner_id=owner_id,
+            source_url=source_url,
+        )
+        session.add(product)
+        imported.append(product)
+
+    await session.flush()
+    await session.commit()
+    return {
+        "imported": [
+            {
+                "id": product.id,
+                "name": product.name,
+                "price": product.price,
+                "stock": product.stock,
+                "source_url": product.source_url,
+            }
+            for product in imported
+        ],
+        "imported_count": len(imported),
+        "skipped_count": skipped,
+    }
 
 @router.post("/products", status_code=201)
 async def create_product(
@@ -115,6 +178,7 @@ async def create_product(
         price=payload.price,
         stock=payload.stock,
         owner_id=owner_id,
+        source_url=None,
     )
     session.add(product)
     await session.commit()
@@ -124,6 +188,7 @@ async def create_product(
         "name": product.name,
         "price": product.price,
         "stock": product.stock,
+        "source_url": product.source_url,
     }
 
 @router.get("/suppliers")
@@ -210,13 +275,28 @@ async def create_order(
     session: AsyncSession = Depends(get_session),
 ):
     item = payload.items[0]
-    if not (await session.execute(
-        select(Customer).where(
-            Customer.id == payload.customer_id,
-            Customer.owner_id == owner_id,
-        )
-    )).scalar_one_or_none():
-        raise HTTPException(404, "Customer not found")
+    if payload.customer_id is None:
+        customer = (await session.execute(
+            select(Customer).where(
+                Customer.owner_id == owner_id,
+                Customer.name == "Внутренний заказ",
+            )
+        )).scalar_one_or_none()
+        if not customer:
+            customer = Customer(name="Внутренний заказ", owner_id=owner_id)
+            session.add(customer)
+            await session.flush()
+        customer_id = customer.id
+    else:
+        customer = (await session.execute(
+            select(Customer).where(
+                Customer.id == payload.customer_id,
+                Customer.owner_id == owner_id,
+            )
+        )).scalar_one_or_none()
+        if not customer:
+            raise HTTPException(404, "Customer not found")
+        customer_id = customer.id
     if not (await session.execute(
         select(Product).where(
             Product.id == item.product_id,
@@ -224,7 +304,7 @@ async def create_order(
         )
     )).scalar_one_or_none():
         raise HTTPException(404, "Product not found")
-    order = Order(customer_id=payload.customer_id, product_id=item.product_id, quantity=item.quantity, status="CREATED")
+    order = Order(customer_id=customer_id, product_id=item.product_id, quantity=item.quantity, status="CREATED")
     session.add(order)
     await session.flush()
     workflow = Workflow(

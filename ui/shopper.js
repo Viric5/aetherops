@@ -54,7 +54,7 @@ function renderAdvice(advice) {
   badge.classList.toggle("ai", advice.response_source === "llm");
   results.innerHTML = advice.recommendations.length
     ? advice.recommendations.map(renderRecommendation).join("")
-    : '<p class="muted">В каталоге пока нет товаров. Добавьте их в разделе «Настроить данные компании».</p>';
+    : '<p class="muted">В каталоге пока нет товаров. Импортируйте открытую страницу каталога или добавьте товары вручную.</p>';
 }
 
 form.addEventListener("submit", async (event) => {
@@ -86,11 +86,6 @@ results.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-product-id]");
   if (!button) return;
   const status = document.getElementById("order-status");
-  const customerId = Number(document.getElementById("customer").value);
-  if (!customerId) {
-    status.textContent = "Сначала добавьте и выберите компанию.";
-    return;
-  }
   button.disabled = true;
   status.textContent = "Запускаем проверку агентами…";
   try {
@@ -98,7 +93,6 @@ results.addEventListener("click", async (event) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        customer_id: customerId,
         items: [{
           product_id: Number(button.dataset.productId),
           quantity: Number(button.dataset.quantity),
@@ -113,17 +107,10 @@ results.addEventListener("click", async (event) => {
 });
 
 async function loadPageData() {
-  const [customers, products] = await Promise.all([
-    fetchJson("/customers"),
-    fetchJson("/products"),
-  ]);
-  const customerSelect = document.getElementById("customer");
-  customerSelect.innerHTML = customers.length
-    ? customers.map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join("")
-    : '<option value="">Добавьте компанию</option>';
+  const products = await fetchJson("/products");
   document.getElementById("catalog").innerHTML = products.length
     ? products.map((item) => `<div class="catalog-item">
-        <div><strong>${escapeHtml(item.name)}</strong><small>ОСТАТОК: ${item.stock} ШТ.</small></div>
+        <div><strong>${escapeHtml(item.name)}</strong><small>ОСТАТОК: ${item.stock} ШТ.${item.source_url ? ` · <a href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener noreferrer">ИСТОЧНИК ↗</a>` : ""}</small></div>
         <b>€${Number(item.price).toFixed(2)}</b>
       </div>`).join("")
     : '<p class="muted">Каталог пуст. Добавьте реальные товары и остатки.</p>';
@@ -159,9 +146,6 @@ async function submitDataForm(formId, endpoint, getPayload, successMessage) {
   });
 }
 
-submitDataForm("customer-form", "/customers", (data) => ({
-  name: data.get("name"),
-}), "Компания добавлена.");
 submitDataForm("product-form", "/products", (data) => ({
   name: data.get("name"),
   price: Number(data.get("price")),
@@ -174,6 +158,32 @@ submitDataForm("supplier-form", "/suppliers", (data) => ({
   risk: data.get("risk"),
   available_qty: Number(data.get("available_qty")),
 }), "Поставщик добавлен для выбранного товара.");
+
+document.getElementById("catalog-import-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const importForm = event.currentTarget;
+  const button = importForm.querySelector("button");
+  const status = document.getElementById("catalog-import-status");
+  const data = new FormData(importForm);
+  button.disabled = true;
+  status.textContent = "Загружаем страницу каталога…";
+  try {
+    const result = await fetchJson("/products/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url: String(data.get("url")).trim(),
+        initial_stock: Number(data.get("initial_stock")),
+      }),
+    });
+    status.textContent = `Добавлено товаров: ${result.imported_count}. Уже было в каталоге: ${result.skipped_count}.`;
+    await loadPageData();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 
 async function initializePage() {
   try {

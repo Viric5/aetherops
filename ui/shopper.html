@@ -55,8 +55,7 @@
         <section class="panel order-panel">
           <p class="eyebrow">03 / ОФОРМЛЕНИЕ</p>
           <h2>Передать выбор на проверку.</h2>
-          <p>Выберите компанию, чтобы агент проверил склад, поставщиков, риски, бюджет и необходимость подтверждения.</p>
-          <label>Компания<select id="customer" required></select></label>
+          <p>Компания не требуется: выберите товар, и агенты проверят склад, поставщиков, риски, бюджет и необходимость подтверждения.</p>
           <div class="order-note"><span>↳</span><p>Покупки выше лимита ждут вашего подтверждения. Система ничего не оплачивает и не заказывает автоматически.</p></div>
           <div id="order-status" class="order-status" role="status"></div>
         </section>
@@ -65,12 +64,15 @@
           <div id="catalog" class="catalog-list"><p class="muted">Загрузка каталога…</p></div>
         </section>
         <details class="panel catalog-panel">
-          <summary class="eyebrow" style="cursor:pointer">Настроить данные компании</summary>
-          <p class="muted">Добавьте свои компании, товары и поставщиков. Выдуманных демонстрационных данных здесь нет.</p>
-          <form id="customer-form" class="data-form">
-            <strong>Компания</strong>
-            <label>Название<input name="name" maxlength="200" required placeholder="Название вашей компании"></label>
-            <button class="buy-button" type="submit">Добавить компанию</button>
+          <summary class="eyebrow" style="cursor:pointer">Добавить товары и поставщиков</summary>
+          <p class="muted">Импортируйте каталог с открытой страницы или внесите данные вручную. Остатки и поставщики указываются отдельно — они не берутся с сайта.</p>
+          <form id="catalog-import-form" class="data-form">
+            <strong>Импорт каталога по ссылке</strong>
+            <label>Публичная HTTPS-ссылка<input name="url" type="url" maxlength="2048" required placeholder="https://"></label>
+            <label>Фактический остаток на вашем складе<input name="initial_stock" type="number" min="0" max="1000000" value="0" required></label>
+            <p class="muted">Поддерживаются товары Schema.org с ценой в EUR. Страница должна открываться без входа.</p>
+            <button class="buy-button" type="submit">Импортировать каталог</button>
+            <p id="catalog-import-status" class="muted" role="status"></p>
           </form>
           <form id="product-form" class="data-form">
             <strong>Товар</strong>
