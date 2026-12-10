@@ -46,7 +46,7 @@ uvicorn app.main:app --reload
 
 ## Public deployment on free tiers
 
-The included `render.yaml` deploys the website and FastAPI API together as one Docker service. Create a free PostgreSQL database with a provider such as Neon, then deploy this repository as a Render Blueprint and set `DATABASE_URL` to the database's async SQLAlchemy URL (`postgresql+asyncpg://...`). Render generates `SESSION_SECRET` for the service. Production startup rejects SQLite and weak/default session secrets so guest workspaces do not silently depend on an ephemeral container filesystem.
+The included `render.yaml` deploys the website and FastAPI API together as one Docker service. Create a free PostgreSQL database with a provider such as Neon, then deploy this repository as a Render Blueprint and set `DATABASE_URL` to the provider's PostgreSQL connection URL. The app converts common PostgreSQL URLs to its asyncpg driver and TLS options. Render generates `SESSION_SECRET` for the service. Production startup rejects SQLite and weak/default session secrets so guest workspaces do not silently depend on an ephemeral container filesystem.
 
 The free web service may sleep when idle and take longer to answer its first request after waking. Free-tier limits and availability can change; this setup has no uptime guarantee. Keep database credentials and any optional model key in the hosting provider's secret settings, never in the repository. The model is disabled by default; all agent workflows remain available using deterministic rules without a model key.
 
