@@ -23,6 +23,7 @@ class Customer(Base):
     __tablename__ = "customers"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False, default="Customer")
+    owner_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
 class Warehouse(Base):
     __tablename__ = "warehouses"
@@ -35,6 +36,7 @@ class Product(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     price: Mapped[float] = mapped_column(Float, nullable=False)
     stock: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    owner_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
 class Supplier(Base):
     __tablename__ = "suppliers"
@@ -43,6 +45,7 @@ class Supplier(Base):
     unit_price: Mapped[float] = mapped_column(Float, nullable=False)
     risk: Mapped[str] = mapped_column(String(20), nullable=False)
     available_qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    owner_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
 class Inventory(Base):
     __tablename__ = "inventory"
@@ -64,6 +67,7 @@ class Workflow(Base):
     __tablename__ = "workflows"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), nullable=False)
+    owner_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     status: Mapped[str] = mapped_column(String(40), default=WorkflowStatus.RUNNING.value)
     current_step: Mapped[str] = mapped_column(String(100), nullable=False)
     decision: Mapped[Optional[str]] = mapped_column(Text)

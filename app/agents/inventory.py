@@ -15,7 +15,10 @@ class InventoryAgent(Agent):
     async def execute(self, ctx: AgentContext, session) -> AgentResult:
         order = ctx.data["order"]
         inventory = await self.tools[0].execute(
-            session=session, product_id=order.product_id, quantity=order.quantity
+            session=session,
+            owner_id=ctx.data["owner_id"],
+            product_id=order.product_id,
+            quantity=order.quantity,
         )
         ctx.data["product"] = inventory.pop("product")
         if inventory["shortage"]:

@@ -13,7 +13,11 @@ class Orchestrator:
 
     async def run_order(self, workflow: Workflow, session):
         order = (await session.execute(select(Order).where(Order.id == workflow.order_id))).scalar_one()
-        ctx = AgentContext(workflow_id=workflow.id, order_id=order.id, data={"order": order})
+        ctx = AgentContext(
+            workflow_id=workflow.id,
+            order_id=order.id,
+            data={"order": order, "owner_id": workflow.owner_id},
+        )
         workflow.status = WorkflowStatus.RUNNING.value
         order.status = "PROCESSING"
         for agent in self.agents:
@@ -65,7 +69,7 @@ class Orchestrator:
                     workflow.current_step = "approval"
                     await session.commit(); return workflow
                 if result.status == "APPROVED":
-                    await self._finalize_purchase(workflow.id, session)
+                    await self._finalize_purchase(workflow, session)
                     workflow.status = WorkflowStatus.COMPLETED.value
                     workflow.decision = f"Purchase approved: {result.data['name']} for €{result.data['total']:.2f}"
                     workflow.current_step = "completed"
@@ -76,24 +80,35 @@ class Orchestrator:
         await session.commit()
         return workflow
 
-    async def _finalize_purchase(self, workflow_id: int, session):
+    async def _finalize_purchase(self, workflow: Workflow, session):
         purchase_order = (await session.execute(
-            select(PurchaseOrder).where(PurchaseOrder.workflow_id == workflow_id).order_by(PurchaseOrder.id.desc())
+            select(PurchaseOrder)
+            .where(PurchaseOrder.workflow_id == workflow.id)
+            .order_by(PurchaseOrder.id.desc())
         )).scalars().first()
         if not purchase_order:
             raise ValueError("Purchase proposal not found")
         supplier = (await session.execute(
-            select(Supplier).where(Supplier.id == purchase_order.supplier_id).with_for_update()
+            select(Supplier)
+            .where(
+                Supplier.id == purchase_order.supplier_id,
+                Supplier.owner_id == workflow.owner_id,
+            )
+            .with_for_update()
         )).scalar_one()
         if supplier.available_qty < purchase_order.quantity:
             raise ValueError(f"Supplier {supplier.name} no longer has enough capacity")
         supplier.available_qty -= purchase_order.quantity
         purchase_order.status = "APPROVED"
-        session.add(Transaction(workflow_id=workflow_id, kind="PURCHASE_APPROVED", amount=purchase_order.total))
+        session.add(Transaction(
+            workflow_id=workflow.id,
+            kind="PURCHASE_APPROVED",
+            amount=purchase_order.total,
+        ))
 
     async def approve(self, workflow: Workflow, approval: Approval, session):
         approval.status = "APPROVED"
-        await self._finalize_purchase(workflow.id, session)
+        await self._finalize_purchase(workflow, session)
         workflow.status = WorkflowStatus.COMPLETED.value
         workflow.decision = f"Human approved purchase for €{approval.amount:.2f}"
         workflow.current_step = "completed"

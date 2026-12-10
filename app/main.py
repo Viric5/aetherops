@@ -8,6 +8,7 @@ from app.infrastructure.db import init_db
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    settings.validate()
     await init_db()
     yield
 

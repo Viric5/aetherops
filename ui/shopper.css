@@ -1,0 +1,68 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{color-scheme:light;--ink:#17221d;--muted:#6d776f;--paper:#f3f5ef;--panel:#fffefb;--line:#dce4da;--lime:#c7f36b;--green:#28734f;--orange:#f49b5b;--red:#c75b53;--shadow:0 20px 50px #20352210}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 90% 0,#e1f2b7 0,transparent 28%),linear-gradient(135deg,#f7f8f2,#edf1eb);color:var(--ink);font-family:'Space Grotesk',sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}
+.page{max-width:1280px;margin:auto;padding:26px 34px 60px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:58px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:19px;font-weight:700;letter-spacing:-.5px;text-decoration:none}
+.brand-mark{display:grid;place-items:center;width:35px;height:35px;border-radius:10px;background:var(--ink);color:var(--lime)}
+.back-link{color:var(--green);font-size:13px;font-weight:600;text-decoration:none}
+.back-link span{margin-left:5px}
+.hero{display:flex;justify-content:space-between;align-items:end;gap:36px;margin-bottom:32px}
+.eyebrow{margin:0 0 11px;color:var(--green);font:10px 'DM Mono',monospace;letter-spacing:1.6px}
+.hero h1{margin:0;font-size:clamp(42px,6.6vw,78px);line-height:.96;letter-spacing:-4px}
+.hero h1 em{color:var(--green);font-style:normal}
+.hero-copy{max-width:390px;margin:0 0 4px;color:var(--muted);font-size:14px;line-height:1.7}
+.pulse{display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:50%;background:#56bd73;box-shadow:0 0 0 4px #56bd7320}
+.workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.65fr);gap:18px;align-items:start}
+.main-column,.side-column{display:grid;gap:17px}
+.panel{border:1px solid var(--line);border-radius:18px;background:#fffffff2;box-shadow:var(--shadow)}
+.request-panel,.answer-panel,.order-panel,.catalog-panel{padding:23px}
+.panel-title{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px}
+.panel-title .eyebrow{margin-bottom:5px}
+h2{margin:0;font-size:19px;letter-spacing:-.5px}
+.local-pill,.mode-badge{white-space:nowrap;padding:7px 9px;border-radius:99px;background:#f0f8e4;color:var(--green);font:9px 'DM Mono',monospace;letter-spacing:.5px}
+.local-pill span{margin-right:5px;color:#62bf7b}
+textarea{display:block;width:100%;resize:vertical;min-height:92px;padding:14px;border:1px solid var(--line);border-radius:11px;background:#fbfcf8;color:var(--ink);font-size:14px;line-height:1.5;outline:none}
+textarea:focus,input:focus,select:focus{border-color:#9cbf69;box-shadow:0 0 0 3px #c7f36b36;outline:none}
+.form-row{display:grid;grid-template-columns:.7fr .9fr auto;gap:10px;align-items:end;margin-top:12px}
+label{display:block;color:var(--muted);font:10px 'DM Mono',monospace;letter-spacing:.4px}
+input,select{display:block;width:100%;margin-top:7px;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#fbfcf8;color:var(--ink);font:13px 'Space Grotesk',sans-serif}
+.optional{font-size:9px;color:#9aa39a}
+.submit-button,.buy-button{border:0;border-radius:9px;background:var(--ink);color:var(--lime);font-weight:600;cursor:pointer}
+.submit-button{height:42px;padding:0 17px;white-space:nowrap;font-size:12px}
+.submit-button span{margin-left:8px}
+.submit-button:disabled,.buy-button:disabled{opacity:.55;cursor:wait}
+.privacy-note,.footnote{margin:12px 0 0;color:#8a948a;font-size:10px;line-height:1.5}
+.error{min-height:0;margin:0;color:var(--red);font-size:12px}
+.answer-copy{max-width:760px;margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+.recommendations{display:grid;gap:10px;margin-top:18px}
+.recommendation{padding:15px;border:1px solid var(--line);border-radius:13px;background:#fafbf7}
+.recommendation.top-pick{border-color:#b3d87c;background:#f7fbe9}
+.recommendation-head{display:flex;align-items:start;justify-content:space-between;gap:15px}
+.recommendation h3{margin:0;font-size:16px}
+.pick-label{display:block;margin-bottom:5px;color:var(--green);font:9px 'DM Mono',monospace;letter-spacing:1px}
+.price{white-space:nowrap;text-align:right;font-size:18px;font-weight:700}
+.price small{display:block;color:var(--muted);font:10px 'DM Mono',monospace}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.fact{padding:5px 8px;border-radius:6px;background:#eff2eb;color:#526052;font:9px 'DM Mono',monospace}
+.fact.warn{background:#fff0e2;color:#9b5b1d}
+.reason{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.buy-button{margin-top:12px;padding:9px 12px;font-size:11px}
+.order-panel h2{max-width:230px;font-size:24px;line-height:1.12}
+.order-panel>p:not(.eyebrow){margin:10px 0 20px;color:var(--muted);font-size:12px;line-height:1.6}
+.order-note{display:flex;gap:9px;margin-top:14px;padding:11px;border-radius:10px;background:#f5f7f1}
+.order-note span{color:var(--green)}
+.order-note p{margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+.order-status{margin-top:12px;color:var(--green);font-size:12px;line-height:1.5}
+.catalog-list{display:grid;gap:8px;margin-top:14px}
+.catalog-item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #edf0eb}
+.catalog-item:last-child{border-bottom:0}
+.catalog-item strong{display:block;font-size:12px}
+.catalog-item small{display:block;margin-top:3px;color:var(--muted);font:9px 'DM Mono',monospace}
+.catalog-item b{white-space:nowrap;font:11px 'DM Mono',monospace}
+.muted{color:var(--muted);font-size:11px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:900px){.hero{align-items:start;flex-direction:column;gap:16px}.hero-copy{max-width:560px}.workspace{grid-template-columns:1fr}.side-column{grid-template-columns:1fr 1fr}.footnote{grid-column:1/-1}}
+@media(max-width:600px){.page{padding:19px 15px 40px}.topbar{margin-bottom:42px}.hero h1{letter-spacing:-2.5px}.form-row{grid-template-columns:1fr 1fr}.submit-button{grid-column:1/-1}.side-column{grid-template-columns:1fr}.recommendation-head{align-items:center}}

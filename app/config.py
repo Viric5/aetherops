@@ -9,5 +9,22 @@ class Settings:
     llm_api_key: str = os.getenv("LLM_API_KEY", "ollama")
     llm_model: str = os.getenv("LLM_MODEL", "llama3.1:8b")
     app_name: str = os.getenv("APP_NAME", "AetherOps")
+    app_environment: str = os.getenv("APP_ENV", "development")
+    session_secret: str = os.getenv(
+        "SESSION_SECRET", "local-development-secret-change-before-deploying"
+    )
+    session_ttl_seconds: int = 60 * 60 * 24 * 90
+
+    def validate(self):
+        if self.app_environment != "production":
+            return
+        if (
+            self.session_secret == "local-development-secret-change-before-deploying"
+            or len(self.session_secret) < 32
+        ):
+            raise RuntimeError("Set SESSION_SECRET to a random value of at least 32 characters")
+        if self.database_url.startswith("sqlite"):
+            raise RuntimeError("Production deployments require a persistent PostgreSQL DATABASE_URL")
+
 
 settings = Settings()

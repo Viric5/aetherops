@@ -8,9 +8,16 @@ class CheckInventoryTool(Tool):
     name = "check_inventory"
     description = "Checks product stock for an order."
 
-    async def execute(self, *, session, product_id: int, quantity: int) -> dict:
+    async def execute(
+        self, *, session, owner_id: str, product_id: int, quantity: int
+    ) -> dict:
         product = (
-            await session.execute(select(Product).where(Product.id == product_id))
+            await session.execute(
+                select(Product).where(
+                    Product.id == product_id,
+                    Product.owner_id == owner_id,
+                )
+            )
         ).scalar_one()
         return {
             "product": product,

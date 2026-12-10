@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: aetherops
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: LLM_ENABLED
+        value: "false"

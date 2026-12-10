@@ -8,10 +8,15 @@ class SearchSuppliersTool(Tool):
     name = "search_suppliers"
     description = "Finds suppliers that can cover a shortage."
 
-    async def execute(self, *, session, quantity: int) -> list[dict]:
+    async def execute(
+        self, *, session, owner_id: str, quantity: int
+    ) -> list[dict]:
         suppliers = (
             await session.execute(
-                select(Supplier).where(Supplier.available_qty >= quantity)
+                select(Supplier).where(
+                    Supplier.owner_id == owner_id,
+                    Supplier.available_qty >= quantity,
+                )
             )
         ).scalars().all()
         return [

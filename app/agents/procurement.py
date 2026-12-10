@@ -14,7 +14,11 @@ class ProcurementAgent(Agent):
 
     async def execute(self, ctx: AgentContext, session) -> AgentResult:
         shortage = ctx.data["inventory"]["shortage"]
-        suppliers = await self.tools[0].execute(session=session, quantity=shortage)
+        suppliers = await self.tools[0].execute(
+            session=session,
+            owner_id=ctx.data["owner_id"],
+            quantity=shortage,
+        )
         offers = [
             await self.tools[1].execute(supplier=supplier, quantity=shortage)
             for supplier in suppliers

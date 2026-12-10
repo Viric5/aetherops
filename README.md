@@ -18,6 +18,8 @@ Create an order for a product. The system:
 
 The MVP works without an LLM. The agent layer has explicit `Agent`, `Tool`, `AgentContext`, permissions and state contracts. An Ollama/OpenAI-compatible provider can be enabled for explanations without handing deterministic business decisions to the model.
 
+The Shopping Assistant at `/ui/shopper.html` compares catalog products against a buyer's request, quantity, budget, and current stock. Recommendations are deterministic by default; an optional model may explain the ranked options but cannot change them or place an order. Selected products enter the existing supplier, risk, finance, and human-approval workflow.
+
 ## Run in VS Code
 
 ### Windows PowerShell
@@ -42,14 +44,41 @@ pip install -e ".[dev]"
 uvicorn app.main:app --reload
 ```
 
-## Quick demo
+## Public deployment on free tiers
 
-Create an order:
+The included `render.yaml` deploys the website and FastAPI API together as one Docker service. Create a free PostgreSQL database with a provider such as Neon, then deploy this repository as a Render Blueprint and set `DATABASE_URL` to the database's async SQLAlchemy URL (`postgresql+asyncpg://...`). Render generates `SESSION_SECRET` for the service. Production startup rejects SQLite and weak/default session secrets so guest workspaces do not silently depend on an ephemeral container filesystem.
+
+The free web service may sleep when idle and take longer to answer its first request after waking. Free-tier limits and availability can change; this setup has no uptime guarantee. Keep database credentials and any optional model key in the hosting provider's secret settings, never in the repository. The model is disabled by default; all agent workflows remain available using deterministic rules without a model key.
+
+## Guest sessions and API
+
+The browser creates a private guest workspace automatically. Catalog stock, orders, workflows, and approvals are isolated per workspace. Guest workspaces are tied to the browser's signed, HttpOnly cookie rather than an account, so clearing the cookie or switching browsers creates a separate workspace; cookies expire after 90 days.
+
+API clients should call `POST /auth/guest` once, retain the `aetherops_session` cookie from `Set-Cookie`, and send it with subsequent requests. The same signed value can be sent as `Authorization: Bearer <cookie-value>`. For example:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/orders \
+curl -c aetherops.cookies -X POST https://YOUR_HOST/auth/guest
+curl -b aetherops.cookies https://YOUR_HOST/products
+```
+
+The API documentation is available at `/docs` on the deployed host.
+
+## Quick demo
+
+Create a guest workspace, then list the customer and product IDs assigned to it:
+
+```bash
+curl -c aetherops.cookies -X POST http://127.0.0.1:8000/auth/guest
+curl -b aetherops.cookies http://127.0.0.1:8000/customers
+curl -b aetherops.cookies http://127.0.0.1:8000/products
+```
+
+Use those IDs when creating an order; send the cookie on all follow-up requests:
+
+```bash
+curl -b aetherops.cookies -X POST http://127.0.0.1:8000/orders \
   -H "Content-Type: application/json" \
-  -d '{"customer_id":1,"items":[{"product_id":1,"quantity":500}]}'
+  -d '{"customer_id":CUSTOMER_ID,"items":[{"product_id":PRODUCT_ID,"quantity":500}]}'
 ```
 
 Then inspect the workflow:

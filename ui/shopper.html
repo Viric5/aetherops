@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5ef">
+  <title>Shopper | AetherOps</title>
+  <link rel="stylesheet" href="/ui/shopper.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark">✦</span>AetherOps</a>
+      <a class="back-link" href="/">Operations dashboard <span>↗</span></a>
+    </header>
+
+    <section class="hero">
+      <div>
+        <p class="eyebrow"><span class="pulse"></span> AETHER SHOPPER · BUSINESS BUYING COPILOT</p>
+        <h1>Buy what you need.<br><em>Know why it fits.</em></h1>
+      </div>
+      <p class="hero-copy">Tell me what you're sourcing, how many you need, and your budget. I'll compare the catalog, check stock, and show the reasoning before you place an order.</p>
+    </section>
+
+    <section class="workspace">
+      <div class="main-column">
+        <form class="panel request-panel" id="advice-form">
+          <div class="panel-title">
+            <div><p class="eyebrow">01 / YOUR BUYING BRIEF</p><h2>What are you looking for?</h2></div>
+            <span class="local-pill"><span>●</span> Private workspace</span>
+          </div>
+          <label class="sr-only" for="need">Describe what you need</label>
+          <textarea id="need" name="need" rows="3" minlength="3" maxlength="500" required placeholder="e.g. I need industrial sensors for a new production line"></textarea>
+          <div class="form-row">
+            <label>Quantity<input id="quantity" name="quantity" type="number" min="1" max="10000" value="10" required></label>
+            <label>Budget <span class="optional">(optional · EUR)</span><input id="budget" name="budget" type="number" min="0.01" step="0.01" placeholder="e.g. 1500"></label>
+            <button class="submit-button" id="submit-button" type="submit">Find the best fit <span>↗</span></button>
+          </div>
+          <p class="privacy-note">Your requests stay within your private workspace. Recommendations use deterministic catalog data; a model is used only if enabled by the service operator.</p>
+          <p class="error" id="error" role="alert"></p>
+        </form>
+
+        <section class="panel answer-panel" id="answer-panel" aria-live="polite">
+          <div class="panel-title">
+            <div><p class="eyebrow">02 / AGENT RECOMMENDATION</p><h2 id="answer-title">Your comparison will appear here</h2></div>
+            <span class="mode-badge" id="mode-badge">READY</span>
+          </div>
+          <p class="answer-copy" id="answer-copy">The assistant ranks the available catalog using product-name matches, total cost, your budget, and on-hand stock. It never places an order on its own.</p>
+          <div id="recommendations" class="recommendations"></div>
+        </section>
+      </div>
+
+      <aside class="side-column">
+        <section class="panel order-panel">
+          <p class="eyebrow">03 / PLACE A PURCHASE</p>
+          <h2>Turn a pick into a workflow.</h2>
+          <p>Choose an option below to send it through AetherOps' supplier, risk, finance, and approval checks.</p>
+          <label>Buying for<select id="customer" required></select></label>
+          <div class="order-note"><span>↳</span><p>Purchases above the policy threshold wait for human approval. Nothing is charged or ordered automatically.</p></div>
+          <div id="order-status" class="order-status" role="status"></div>
+        </section>
+        <section class="panel catalog-panel">
+          <div class="panel-title"><div><p class="eyebrow">LIVE CATALOG</p><h2>Available to compare</h2></div></div>
+          <div id="catalog" class="catalog-list"><p class="muted">Loading catalog…</p></div>
+        </section>
+        <p class="footnote">AetherOps · Purchasing decisions stay transparent, reviewable, and yours.</p>
+      </aside>
+    </section>
+  </main>
+  <script src="/ui/shopper.js" defer></script>
+</body>
+</html>

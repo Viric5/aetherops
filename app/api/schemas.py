@@ -1,5 +1,6 @@
 from datetime import datetime
 from pydantic import BaseModel, Field
+from typing import Literal
 
 class OrderItem(BaseModel):
     product_id: int
@@ -28,3 +29,27 @@ class WorkflowResponse(BaseModel):
 
 class ApprovalAction(BaseModel):
     approved: bool
+
+class ShoppingAdviceRequest(BaseModel):
+    need: str = Field(min_length=3, max_length=500)
+    quantity: int = Field(default=1, gt=0, le=10000)
+    budget: float | None = Field(default=None, gt=0)
+
+class ShoppingRecommendation(BaseModel):
+    product_id: int
+    name: str
+    unit_price: float
+    quantity: int
+    total_price: float
+    available_stock: int
+    shortage: int
+    within_budget: bool | None
+    matched_terms: list[str]
+    reason: str
+
+class ShoppingAdviceResponse(BaseModel):
+    response: str
+    response_source: Literal["deterministic", "llm"]
+    notice: str | None = None
+    needs_clarification: bool
+    recommendations: list[ShoppingRecommendation]
