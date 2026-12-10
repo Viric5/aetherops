@@ -21,6 +21,18 @@ def _ensure_owner_columns(connection):
             )
 
 
+def _sync_postgres_sequences(connection):
+    if connection.dialect.name != "postgresql":
+        return
+
+    for table in ("customers", "products", "suppliers"):
+        connection.exec_driver_sql(
+            f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
+            f"COALESCE((SELECT MAX(id) FROM {table}), 1), "
+            f"EXISTS (SELECT 1 FROM {table}))"
+        )
+
+
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -51,6 +63,9 @@ async def init_db():
                 Supplier(id=3, name="Reliable Supply", unit_price=7.90, risk="MEDIUM", available_qty=5000, owner_id=None),
             ])
         await session.commit()
+
+    async with engine.begin() as conn:
+        await conn.run_sync(_sync_postgres_sequences)
 
 
 async def create_guest_workspace(owner_id: str):
