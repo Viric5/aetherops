@@ -24,6 +24,25 @@ async def create_order(client, quantity):
     return response, product["id"]
 
 
+async def add_workspace_data(client):
+    customer = await client.post("/customers", json={"name": "Test Company"})
+    product = await client.post(
+        "/products",
+        json={"name": "Test Product", "price": 10, "stock": 180},
+    )
+    supplier = await client.post(
+        "/suppliers",
+        json={
+            "product_id": product.json()["id"],
+            "name": "Test Supplier",
+            "unit_price": 8,
+            "risk": "LOW",
+            "available_qty": 1000,
+        },
+    )
+    assert customer.status_code == product.status_code == supplier.status_code == 201
+
+
 @pytest.mark.asyncio
 async def test_guest_workspaces_isolate_inventory_workflows_and_approvals():
     await init_db()
@@ -35,11 +54,12 @@ async def test_guest_workspaces_isolate_inventory_workflows_and_approvals():
         first_user = await start_guest(first)
         second_user = await start_guest(second)
         assert first_user != second_user
+        await add_workspace_data(first)
+        await add_workspace_data(second)
 
         first_order, first_product_id = await create_order(first, quantity=100)
         assert first_order.status_code == 201
-        second_products = (await second.get("/products")).json()
-        assert second_products[0]["stock"] == 180
+        assert (await second.get("/products")).json()[0]["stock"] == 180
         assert (await first.get("/products")).json()[0]["stock"] == 80
 
         pending_order, _ = await create_order(first, quantity=500)
@@ -69,4 +89,4 @@ async def test_guest_session_cookie_can_be_used_as_an_api_bearer_token():
         )
 
     assert response.status_code == 200
-    assert response.json()[0]["name"] == "Industrial Sensor"
+    assert response.json() == []

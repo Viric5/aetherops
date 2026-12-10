@@ -16,9 +16,11 @@ Create an order for a product. The system:
 6. Manager Agent chooses a supplier or requests human approval.
 7. The workflow stores every agent event and its final decision.
 
-The MVP works without an LLM. The agent layer has explicit `Agent`, `Tool`, `AgentContext`, permissions and state contracts. An Ollama/OpenAI-compatible provider can be enabled for explanations without handing deterministic business decisions to the model.
+The workflow works without an LLM. The agent layer has explicit `Agent`, `Tool`, `AgentContext`, permissions and state contracts. OpenRouter with the free Gemma 4 model is the default optional explanation provider; supplier scoring, selection, and approval decisions remain deterministic and are never handed to the model.
 
-The Shopping Assistant at `/ui/shopper.html` compares catalog products against a buyer's request, quantity, budget, and current stock. Recommendations are deterministic by default; an optional model may explain the ranked options but cannot change them or place an order. Selected products enter the existing supplier, risk, finance, and human-approval workflow.
+The Russian Shopping Assistant at `/ui/shopper.html` compares your catalog products against a buyer's request, quantity, budget, and current stock. Recommendations are deterministic; an optional model explains the ranked options but cannot change them or place an order. Selected products enter the supplier, risk, finance, and human-approval workflow.
+
+New workspaces start empty: no fictional companies, products, or suppliers are created. Add your company, catalog, and product-specific suppliers in **Настроить данные компании**. The agents can only analyze facts you have entered.
 
 ## Run in VS Code
 
@@ -34,6 +36,16 @@ uvicorn app.main:app --reload
 Open http://127.0.0.1:8000/docs
 
 For PostgreSQL, run `docker compose up --build`. Local development defaults to SQLite; set `DATABASE_URL` to a `postgresql+asyncpg://...` URL to use PostgreSQL outside Compose.
+
+To enable OpenRouter locally, create an API key in your OpenRouter account and set it in the current PowerShell session before starting the app:
+
+```powershell
+$env:LLM_ENABLED = "true"
+$env:LLM_API_KEY = "your-openrouter-key"
+uvicorn app.main:app --reload
+```
+
+The default model is `google/gemma-4-26b-a4b-it:free`. Free model availability and rate limits are controlled by OpenRouter and may change. Never commit or share the API key. When enabled, relevant buyer requests, product and supplier data are sent to OpenRouter for explanations; keep sensitive information out of those fields if that is not acceptable. The model cannot change prices, stock, scores, supplier selection, or approval decisions.
 
 ### Linux/macOS
 
@@ -63,17 +75,22 @@ curl -b aetherops.cookies https://YOUR_HOST/products
 
 The API documentation is available at `/docs` on the deployed host.
 
-## Quick demo
+## Add your data
 
-Create a guest workspace, then list the customer and product IDs assigned to it:
+The UI creates a private workspace automatically. Open `/ui/shopper.html` and add a company, one or more products with real prices and stock, and suppliers linked to each product. Alternatively, API clients can create these records after calling `POST /auth/guest`:
 
 ```bash
 curl -c aetherops.cookies -X POST http://127.0.0.1:8000/auth/guest
-curl -b aetherops.cookies http://127.0.0.1:8000/customers
-curl -b aetherops.cookies http://127.0.0.1:8000/products
+curl -b aetherops.cookies -X POST http://127.0.0.1:8000/customers \
+  -H "Content-Type: application/json" -d '{"name":"Your company"}'
+curl -b aetherops.cookies -X POST http://127.0.0.1:8000/products \
+  -H "Content-Type: application/json" -d '{"name":"Your product","price":120,"stock":180}'
+curl -b aetherops.cookies -X POST http://127.0.0.1:8000/suppliers \
+  -H "Content-Type: application/json" \
+  -d '{"product_id":PRODUCT_ID,"name":"Your supplier","unit_price":8.5,"risk":"LOW","available_qty":1000}'
 ```
 
-Use those IDs when creating an order; send the cookie on all follow-up requests:
+Then submit an order using the IDs returned by the API; send the cookie on all follow-up requests:
 
 ```bash
 curl -b aetherops.cookies -X POST http://127.0.0.1:8000/orders \
@@ -97,11 +114,6 @@ POST /approvals/{approval_id}/approve
 POST /approvals/{approval_id}/reject
 ```
 
-## Demo data
-
-Product 1 starts with stock 180. The default order of 500 therefore triggers procurement.
-Suppliers and budget are seeded automatically on startup.
-
 ## Architecture
 
 - FastAPI REST API
@@ -115,23 +127,23 @@ PostgreSQL/RabbitMQ can be introduced after the MVP once the domain flow is stab
 
 ## Optional LLM explanations
 
-The Compose setup can use the OpenRouter free model `nvidia/nemotron-3.5-lightning:free` for supplier-risk explanations. The deterministic risk score, supplier choice and approval decision remain in Python.
+The Compose setup can use the OpenRouter free model `google/gemma-4-26b-a4b-it:free` for agent summaries, supplier-risk explanations, and shopping recommendations. The deterministic risk score, supplier choice and approval decision remain in Python.
 
-Copy `.env.example` to `.env`, set `LLM_ENABLED=true`, and add a newly generated OpenRouter key. Never commit `.env` or paste a real key into source files:
+Copy `.env.example` to `.env`, set `LLM_ENABLED=true`, and add an OpenRouter key created in your account. Compose reads `.env`; for local PowerShell development, set the environment variables in the current session as shown above. Never commit `.env` or paste a real key into source files:
 
 ```powershell
 Copy-Item .env.example .env
-# Edit .env and set OPENROUTER_API_KEY plus LLM_ENABLED=true
+# Edit .env and set LLM_API_KEY plus LLM_ENABLED=true
 docker compose up --build -d
 ```
 
-LLM results are recorded as `RISK_EXPLAINED` and `AGENT_SUMMARY` workflow events. Each agent produces a short decision summary for the dashboard. If OpenRouter is unavailable, the workflow continues with deterministic decisions and the dashboard labels the fallback as `DETERMINISTIC`.
+LLM results are recorded as `RISK_EXPLAINED` and `AGENT_SUMMARY` workflow events. Each agent produces a short Russian decision summary for the dashboard. If OpenRouter is unavailable or no key is configured, the workflow continues with deterministic decisions and the dashboard labels the fallback as `ПРАВИЛА`.
 
 To enable LLM summaries in Compose, set both variables in `.env`:
 
 ```text
 LLM_ENABLED=true
-OPENROUTER_API_KEY=your-key
+LLM_API_KEY=your-key
 ```
 
 The business decisions remain deterministic: the LLM only explains the decisions and cannot change scores, supplier selection or approval policy.

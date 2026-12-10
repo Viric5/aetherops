@@ -1,6 +1,8 @@
 from datetime import datetime
-from pydantic import BaseModel, Field
-from typing import Literal
+from typing import Annotated, Literal
+from pydantic import BaseModel, Field, StringConstraints
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 class OrderItem(BaseModel):
     product_id: int
@@ -9,6 +11,21 @@ class OrderItem(BaseModel):
 class OrderCreate(BaseModel):
     customer_id: int
     items: list[OrderItem] = Field(min_length=1, max_length=1)
+
+class CustomerCreate(BaseModel):
+    name: Name
+
+class ProductCreate(BaseModel):
+    name: Name
+    price: float = Field(gt=0)
+    stock: int = Field(ge=0)
+
+class SupplierCreate(BaseModel):
+    product_id: int
+    name: Name
+    unit_price: float = Field(gt=0)
+    risk: Literal["LOW", "MEDIUM", "HIGH"]
+    available_qty: int = Field(gt=0)
 
 class OrderResponse(BaseModel):
     id: int

@@ -63,6 +63,11 @@ input,select{display:block;width:100%;margin-top:7px;padding:11px 12px;border:1p
 .catalog-item small{display:block;margin-top:3px;color:var(--muted);font:9px 'DM Mono',monospace}
 .catalog-item b{white-space:nowrap;font:11px 'DM Mono',monospace}
 .muted{color:var(--muted);font-size:11px}
+.data-form{display:grid;gap:9px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.data-form strong{font-size:13px}
+.data-form label{font-size:10px}
+.data-form .buy-button{justify-self:start}
+details summary{color:var(--green)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:900px){.hero{align-items:start;flex-direction:column;gap:16px}.hero-copy{max-width:560px}.workspace{grid-template-columns:1fr}.side-column{grid-template-columns:1fr 1fr}.footnote{grid-column:1/-1}}
 @media(max-width:600px){.page{padding:19px 15px 40px}.topbar{margin-bottom:42px}.hero h1{letter-spacing:-2.5px}.form-row{grid-template-columns:1fr 1fr}.submit-button{grid-column:1/-1}.side-column{grid-template-columns:1fr}.recommendation-head{align-items:center}}

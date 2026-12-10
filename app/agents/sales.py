@@ -9,6 +9,6 @@ class SalesAgent(Agent):
 
     async def execute(self, ctx: AgentContext, session) -> AgentResult:
         order = ctx.data["order"]
-        message = f"Order validated: {order.quantity} units requested"
+        message = f"Заказ проверен: запрошено {order.quantity} шт."
         await log_event(session, ctx.workflow_id, self.name, "VALIDATED", message)
         return AgentResult("OK", message)

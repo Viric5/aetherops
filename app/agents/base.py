@@ -2,6 +2,8 @@ from dataclasses import dataclass, field
 import json
 from typing import Any
 
+import httpx
+
 from app.llm import LLMClient, llm
 from app.config import settings
 from app.tools.base import Tool
@@ -33,20 +35,19 @@ class Agent:
 
     async def summarize(self, result: AgentResult) -> tuple[str, str]:
         fallback = result.message
-        if not settings.llm_enabled:
+        if not settings.llm_enabled or not settings.llm_api_key.strip():
             return fallback, "deterministic"
         prompt_data = json.dumps(result.data, default=str, separators=(",", ":"))[:3000]
         try:
             summary = await self.llm.chat(
                 system=(
-                    "Write one concise operations summary in plain English. "
-                    "Use at most 18 words. State what was decided and include the most important number. "
-                    "Do not introduce facts that are not in the input."
+                    "Напиши краткое резюме операционного решения на русском, не более 18 слов. "
+                    "Укажи решение и важное число. Не добавляй факты, которых нет во входных данных."
                 ),
-                user=f"Agent: {self.name}; status: {result.status}; result: {result.message}; data: {prompt_data}",
+                user=f"Агент: {self.name}; статус: {result.status}; результат: {result.message}; данные: {prompt_data}",
             )
             return summary.strip().replace("\n", " "), "llm"
-        except Exception:
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
             return fallback, "deterministic"
 
     def status(self) -> dict[str, Any]:

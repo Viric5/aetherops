@@ -22,10 +22,13 @@ class InventoryAgent(Agent):
         )
         ctx.data["product"] = inventory.pop("product")
         if inventory["shortage"]:
-            message = f"Stock shortage: {inventory['available']} available, {inventory['shortage']} more needed"
+            message = (
+                f"На складе {inventory['available']} шт.; "
+                f"не хватает {inventory['shortage']} шт."
+            )
             await log_event(session, ctx.workflow_id, self.name, "SHORTAGE", message, inventory)
             return AgentResult("SHORTAGE", message, inventory)
         await self.tools[0].reserve(session=session, product=ctx.data["product"], quantity=order.quantity)
-        message = f"Stock reserved: {order.quantity} units fulfilled from inventory"
+        message = f"Со склада зарезервировано {order.quantity} шт."
         await log_event(session, ctx.workflow_id, self.name, "RESERVED", message, inventory)
         return AgentResult("OK", message, inventory)

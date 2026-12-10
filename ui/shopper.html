@@ -1,69 +1,95 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f5ef">
-  <title>Shopper | AetherOps</title>
+  <title>Помощник по закупкам | AetherOps</title>
   <link rel="stylesheet" href="/ui/shopper.css">
 </head>
 <body>
   <main class="page">
     <header class="topbar">
       <a class="brand" href="/"><span class="brand-mark">✦</span>AetherOps</a>
-      <a class="back-link" href="/">Operations dashboard <span>↗</span></a>
+      <a class="back-link" href="/">Панель агентов <span>↗</span></a>
     </header>
 
     <section class="hero">
       <div>
-        <p class="eyebrow"><span class="pulse"></span> AETHER SHOPPER · BUSINESS BUYING COPILOT</p>
-        <h1>Buy what you need.<br><em>Know why it fits.</em></h1>
+        <p class="eyebrow"><span class="pulse"></span> AETHEROPS · ПОМОЩНИК ПО ЗАКУПКАМ</p>
+        <h1>Покупайте нужное.<br><em>Понимайте выбор.</em></h1>
       </div>
-      <p class="hero-copy">Tell me what you're sourcing, how many you need, and your budget. I'll compare the catalog, check stock, and show the reasoning before you place an order.</p>
+      <p class="hero-copy">Опишите потребность, количество и бюджет. Агент проверит ваш каталог и остатки, сравнит варианты и объяснит рекомендацию до оформления заказа.</p>
     </section>
 
     <section class="workspace">
       <div class="main-column">
         <form class="panel request-panel" id="advice-form">
           <div class="panel-title">
-            <div><p class="eyebrow">01 / YOUR BUYING BRIEF</p><h2>What are you looking for?</h2></div>
-            <span class="local-pill"><span>●</span> Private workspace</span>
+            <div><p class="eyebrow">01 / ЗАПРОС</p><h2>Что нужно закупить?</h2></div>
+            <span class="local-pill"><span>●</span> Ваше рабочее пространство</span>
           </div>
-          <label class="sr-only" for="need">Describe what you need</label>
-          <textarea id="need" name="need" rows="3" minlength="3" maxlength="500" required placeholder="e.g. I need industrial sensors for a new production line"></textarea>
+          <label class="sr-only" for="need">Опишите потребность</label>
+          <textarea id="need" name="need" rows="3" minlength="3" maxlength="500" required placeholder="Например: нужны промышленные датчики для новой линии"></textarea>
           <div class="form-row">
-            <label>Quantity<input id="quantity" name="quantity" type="number" min="1" max="10000" value="10" required></label>
-            <label>Budget <span class="optional">(optional · EUR)</span><input id="budget" name="budget" type="number" min="0.01" step="0.01" placeholder="e.g. 1500"></label>
-            <button class="submit-button" id="submit-button" type="submit">Find the best fit <span>↗</span></button>
+            <label>Количество<input id="quantity" name="quantity" type="number" min="1" max="10000" value="10" required></label>
+            <label>Бюджет <span class="optional">(необязательно · EUR)</span><input id="budget" name="budget" type="number" min="0.01" step="0.01" placeholder="Например, 1500"></label>
+            <button class="submit-button" id="submit-button" type="submit">Сравнить варианты <span>↗</span></button>
           </div>
-          <p class="privacy-note">Your requests stay within your private workspace. Recommendations use deterministic catalog data; a model is used only if enabled by the service operator.</p>
+          <p class="privacy-note">Расчёты основаны на ваших товарах, ценах и остатках. Если администратор включил OpenRouter, текст запроса и данные рекомендаций передаются выбранной модели для пояснения.</p>
+          <p class="privacy-note" id="model-status" role="status">Проверяем подключение модели…</p>
           <p class="error" id="error" role="alert"></p>
         </form>
 
         <section class="panel answer-panel" id="answer-panel" aria-live="polite">
           <div class="panel-title">
-            <div><p class="eyebrow">02 / AGENT RECOMMENDATION</p><h2 id="answer-title">Your comparison will appear here</h2></div>
-            <span class="mode-badge" id="mode-badge">READY</span>
+            <div><p class="eyebrow">02 / АНАЛИЗ АГЕНТА</p><h2 id="answer-title">Здесь появится сравнение</h2></div>
+            <span class="mode-badge" id="mode-badge">ГОТОВ</span>
           </div>
-          <p class="answer-copy" id="answer-copy">The assistant ranks the available catalog using product-name matches, total cost, your budget, and on-hand stock. It never places an order on its own.</p>
-          <div id="recommendations" class="recommendations"></div>
+          <p class="answer-copy" id="answer-copy">Агент сопоставит запрос с названиями товаров, учтёт стоимость, бюджет и остатки. Заказ без вашего действия не оформляется.</p>
+          <div id="recommendations" class="recommendations"><p class="muted">Добавьте каталог товаров, чтобы начать анализ.</p></div>
         </section>
       </div>
 
       <aside class="side-column">
         <section class="panel order-panel">
-          <p class="eyebrow">03 / PLACE A PURCHASE</p>
-          <h2>Turn a pick into a workflow.</h2>
-          <p>Choose an option below to send it through AetherOps' supplier, risk, finance, and approval checks.</p>
-          <label>Buying for<select id="customer" required></select></label>
-          <div class="order-note"><span>↳</span><p>Purchases above the policy threshold wait for human approval. Nothing is charged or ordered automatically.</p></div>
+          <p class="eyebrow">03 / ОФОРМЛЕНИЕ</p>
+          <h2>Передать выбор на проверку.</h2>
+          <p>Выберите компанию, чтобы агент проверил склад, поставщиков, риски, бюджет и необходимость подтверждения.</p>
+          <label>Компания<select id="customer" required></select></label>
+          <div class="order-note"><span>↳</span><p>Покупки выше лимита ждут вашего подтверждения. Система ничего не оплачивает и не заказывает автоматически.</p></div>
           <div id="order-status" class="order-status" role="status"></div>
         </section>
         <section class="panel catalog-panel">
-          <div class="panel-title"><div><p class="eyebrow">LIVE CATALOG</p><h2>Available to compare</h2></div></div>
-          <div id="catalog" class="catalog-list"><p class="muted">Loading catalog…</p></div>
+          <div class="panel-title"><div><p class="eyebrow">ВАШ КАТАЛОГ</p><h2>Данные для сравнения</h2></div></div>
+          <div id="catalog" class="catalog-list"><p class="muted">Загрузка каталога…</p></div>
         </section>
-        <p class="footnote">AetherOps · Purchasing decisions stay transparent, reviewable, and yours.</p>
+        <details class="panel catalog-panel">
+          <summary class="eyebrow" style="cursor:pointer">Настроить данные компании</summary>
+          <p class="muted">Добавьте свои компании, товары и поставщиков. Выдуманных демонстрационных данных здесь нет.</p>
+          <form id="customer-form" class="data-form">
+            <strong>Компания</strong>
+            <label>Название<input name="name" maxlength="200" required placeholder="Название вашей компании"></label>
+            <button class="buy-button" type="submit">Добавить компанию</button>
+          </form>
+          <form id="product-form" class="data-form">
+            <strong>Товар</strong>
+            <label>Название<input name="name" maxlength="200" required placeholder="Например, промышленный датчик"></label>
+            <label>Цена за единицу (€)<input name="price" type="number" min="0.01" step="0.01" required></label>
+            <label>Остаток на складе<input name="stock" type="number" min="0" step="1" required></label>
+            <button class="buy-button" type="submit">Добавить товар</button>
+          </form>
+          <form id="supplier-form" class="data-form">
+            <strong>Поставщик</strong>
+            <label>Для товара<select name="product_id" id="supplier-product" required></select></label>
+            <label>Название поставщика<input name="name" maxlength="200" required></label>
+            <label>Цена за единицу (€)<input name="unit_price" type="number" min="0.01" step="0.01" required></label>
+            <label>Риск<select name="risk"><option value="LOW">Низкий</option><option value="MEDIUM">Средний</option><option value="HIGH">Высокий</option></select></label>
+            <label>Доступное количество<input name="available_qty" type="number" min="1" step="1" required></label>
+            <button class="buy-button" type="submit">Добавить поставщика</button>
+          </form>
+        </details>
+        <p class="footnote">AetherOps · Ваши решения остаются прозрачными, проверяемыми и под вашим контролем.</p>
       </aside>
     </section>
   </main>

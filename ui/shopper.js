@@ -13,7 +13,7 @@ async function fetchJson(url, options) {
   const response = await fetch(url, options);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || `Request failed (${response.status})`);
+    throw new Error(body.detail || `Ошибка запроса (${response.status})`);
   }
   return response.json();
 }
@@ -21,47 +21,47 @@ async function fetchJson(url, options) {
 function renderRecommendation(item, index) {
   const budgetFact = item.within_budget === null
     ? ""
-    : `<span class="fact ${item.within_budget ? "" : "warn"}">${item.within_budget ? "WITHIN BUDGET" : "OVER BUDGET"}</span>`;
+    : `<span class="fact ${item.within_budget ? "" : "warn"}">${item.within_budget ? "В БЮДЖЕТЕ" : "ВЫШЕ БЮДЖЕТА"}</span>`;
   const stockFact = item.shortage
-    ? `<span class="fact warn">${item.available_stock} IN STOCK · ${item.shortage} TO SOURCE</span>`
-    : `<span class="fact">${item.available_stock} IN STOCK</span>`;
+    ? `<span class="fact warn">НА СКЛАДЕ ${item.available_stock} · ДОЗАКУПИТЬ ${item.shortage}</span>`
+    : `<span class="fact">НА СКЛАДЕ ${item.available_stock}</span>`;
   return `<article class="recommendation ${index === 0 ? "top-pick" : ""}">
     <div class="recommendation-head">
-      <div>${index === 0 ? '<span class="pick-label">TOP MATCH</span>' : ""}
+      <div>${index === 0 ? '<span class="pick-label">ЛУЧШЕЕ СОВПАДЕНИЕ</span>' : ""}
         <h3>${escapeHtml(item.name)}</h3>
       </div>
       <div class="price">€${Number(item.total_price).toFixed(2)}
-        <small>€${Number(item.unit_price).toFixed(2)} / unit</small>
+        <small>€${Number(item.unit_price).toFixed(2)} / ед.</small>
       </div>
     </div>
-    <div class="facts"><span class="fact">${item.quantity} UNITS</span>${budgetFact}${stockFact}</div>
+    <div class="facts"><span class="fact">${item.quantity} ШТ.</span>${budgetFact}${stockFact}</div>
     <p class="reason">${escapeHtml(item.reason)}</p>
     <button class="buy-button" type="button" data-product-id="${item.product_id}" data-quantity="${item.quantity}">
-      Send through purchase checks ↗
+      Запустить проверку закупки ↗
     </button>
   </article>`;
 }
 
 function renderAdvice(advice) {
   document.getElementById("answer-title").textContent = advice.needs_clarification
-    ? "One detail would improve this match"
-    : "Here is your best fit";
+    ? "Уточните запрос для точного совпадения"
+    : "Результат сравнения";
   document.getElementById("answer-copy").textContent = advice.notice
     ? `${advice.response} ${advice.notice}`
     : advice.response;
   const badge = document.getElementById("mode-badge");
-  badge.textContent = advice.response_source === "llm" ? "AI EXPLANATION" : "LOCAL ANALYSIS";
+  badge.textContent = advice.response_source === "llm" ? "ПОЯСНЕНИЕ ИИ" : "РАСЧЁТ ПО ПРАВИЛАМ";
   badge.classList.toggle("ai", advice.response_source === "llm");
   results.innerHTML = advice.recommendations.length
     ? advice.recommendations.map(renderRecommendation).join("")
-    : '<p class="muted">There are no products in the catalog yet.</p>';
+    : '<p class="muted">В каталоге пока нет товаров. Добавьте их в разделе «Настроить данные компании».</p>';
 }
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   errorBox.textContent = "";
   submitButton.disabled = true;
-  submitButton.textContent = "Comparing options…";
+  submitButton.textContent = "Сравниваем варианты…";
   const budgetValue = document.getElementById("budget").value;
   try {
     const advice = await fetchJson("/shopping/advice", {
@@ -78,7 +78,7 @@ form.addEventListener("submit", async (event) => {
     errorBox.textContent = error.message;
   } finally {
     submitButton.disabled = false;
-    submitButton.innerHTML = 'Find the best fit <span>↗</span>';
+    submitButton.innerHTML = 'Сравнить варианты <span>↗</span>';
   }
 });
 
@@ -88,11 +88,11 @@ results.addEventListener("click", async (event) => {
   const status = document.getElementById("order-status");
   const customerId = Number(document.getElementById("customer").value);
   if (!customerId) {
-    status.textContent = "Choose who this purchase is for first.";
+    status.textContent = "Сначала добавьте и выберите компанию.";
     return;
   }
   button.disabled = true;
-  status.textContent = "Starting the purchasing workflow…";
+  status.textContent = "Запускаем проверку агентами…";
   try {
     const order = await fetchJson("/orders", {
       method: "POST",
@@ -105,7 +105,7 @@ results.addEventListener("click", async (event) => {
         }],
       }),
     });
-    status.innerHTML = `Workflow #${order.workflow_id} started. <a href="/">View agent decisions ↗</a>`;
+    status.innerHTML = `Анализ заказа №${order.workflow_id} начат. <a href="/">Открыть решения агентов ↗</a>`;
   } catch (error) {
     status.textContent = error.message;
     button.disabled = false;
@@ -113,32 +113,81 @@ results.addEventListener("click", async (event) => {
 });
 
 async function loadPageData() {
-  try {
-    const [customers, products] = await Promise.all([
-      fetchJson("/customers"),
-      fetchJson("/products"),
-    ]);
-    document.getElementById("customer").innerHTML = customers
-      .map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`)
-      .join("");
-    document.getElementById("catalog").innerHTML = products.length
-      ? products.map((item) => `<div class="catalog-item">
-          <div><strong>${escapeHtml(item.name)}</strong><small>${item.stock} UNITS ON HAND</small></div>
-          <b>€${Number(item.price).toFixed(2)}</b>
-        </div>`).join("")
-      : '<p class="muted">The catalog is empty.</p>';
-  } catch (error) {
-    errorBox.textContent = error.message;
-    document.getElementById("catalog").innerHTML = '<p class="muted">Catalog could not be loaded.</p>';
-  }
+  const [customers, products] = await Promise.all([
+    fetchJson("/customers"),
+    fetchJson("/products"),
+  ]);
+  const customerSelect = document.getElementById("customer");
+  customerSelect.innerHTML = customers.length
+    ? customers.map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join("")
+    : '<option value="">Добавьте компанию</option>';
+  document.getElementById("catalog").innerHTML = products.length
+    ? products.map((item) => `<div class="catalog-item">
+        <div><strong>${escapeHtml(item.name)}</strong><small>ОСТАТОК: ${item.stock} ШТ.</small></div>
+        <b>€${Number(item.price).toFixed(2)}</b>
+      </div>`).join("")
+    : '<p class="muted">Каталог пуст. Добавьте реальные товары и остатки.</p>';
+  document.getElementById("supplier-product").innerHTML = products.length
+    ? products.map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join("")
+    : '<option value="">Сначала добавьте товар</option>';
+  document.querySelectorAll("#supplier-form button").forEach((button) => {
+    button.disabled = products.length === 0;
+  });
 }
+
+async function submitDataForm(formId, endpoint, getPayload, successMessage) {
+  const dataForm = document.getElementById(formId);
+  dataForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    errorBox.textContent = "";
+    const button = dataForm.querySelector("button");
+    button.disabled = true;
+    try {
+      await fetchJson(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(getPayload(new FormData(dataForm))),
+      });
+      dataForm.reset();
+      await loadPageData();
+      document.getElementById("order-status").textContent = successMessage;
+    } catch (error) {
+      errorBox.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+submitDataForm("customer-form", "/customers", (data) => ({
+  name: data.get("name"),
+}), "Компания добавлена.");
+submitDataForm("product-form", "/products", (data) => ({
+  name: data.get("name"),
+  price: Number(data.get("price")),
+  stock: Number(data.get("stock")),
+}), "Товар добавлен в каталог.");
+submitDataForm("supplier-form", "/suppliers", (data) => ({
+  product_id: Number(data.get("product_id")),
+  name: data.get("name"),
+  unit_price: Number(data.get("unit_price")),
+  risk: data.get("risk"),
+  available_qty: Number(data.get("available_qty")),
+}), "Поставщик добавлен для выбранного товара.");
 
 async function initializePage() {
   try {
     await fetchJson("/auth/guest", { method: "POST" });
-    await loadPageData();
+    const [health] = await Promise.all([
+      fetchJson("/health"),
+      loadPageData(),
+    ]);
+    document.getElementById("model-status").textContent = health.llm_enabled
+      ? `Подключена модель ${health.llm_model}.`
+      : "Модель не подключена: агент использует проверяемые расчёты по правилам. Для Gemma 4 задайте LLM_API_KEY и LLM_ENABLED=true.";
   } catch (error) {
     errorBox.textContent = error.message;
+    document.getElementById("catalog").innerHTML = '<p class="muted">Не удалось загрузить каталог.</p>';
   }
 }
 

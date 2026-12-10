@@ -13,16 +13,19 @@ from app.auth import (
 )
 from app.api.schemas import (
     ApprovalAction,
+    CustomerCreate,
     OrderCreate,
     OrderResponse,
+    ProductCreate,
     ShoppingAdviceRequest,
     ShoppingAdviceResponse,
+    SupplierCreate,
     WorkflowResponse,
 )
 from app.agents.shopping import shopping_agent
 from app.config import settings
-from app.domain.models import Approval, AgentEvent, Customer, Order, Product, PurchaseOrder, Workflow, WorkflowStatus
-from app.infrastructure.db import create_guest_workspace, get_session
+from app.domain.models import Approval, AgentEvent, Customer, Order, Product, PurchaseOrder, Supplier, Workflow, WorkflowStatus
+from app.infrastructure.db import get_session
 from app.workflows.orchestrator import orchestrator
 
 router = APIRouter()
@@ -32,7 +35,12 @@ def workflow_to_response(w: Workflow):
 
 @router.get("/health")
 async def health():
-    return {"status": "ok", "service": "aetherops"}
+    return {
+        "status": "ok",
+        "service": "aetherops",
+        "llm_enabled": settings.llm_enabled and bool(settings.llm_api_key.strip()),
+        "llm_model": settings.llm_model if settings.llm_enabled and settings.llm_api_key.strip() else None,
+    }
 
 
 @router.post("/auth/guest")
@@ -40,7 +48,6 @@ async def create_guest_session(request: Request, response: Response):
     owner_id = get_session_user_id(request)
     if owner_id is None:
         owner_id = str(uuid.uuid4())
-        await create_guest_workspace(owner_id)
 
     response.set_cookie(
         key=SESSION_COOKIE,
@@ -70,6 +77,18 @@ async def list_customers(
     )).scalars().all()
     return [{"id": customer.id, "name": customer.name} for customer in customers]
 
+@router.post("/customers", status_code=201)
+async def create_customer(
+    payload: CustomerCreate,
+    owner_id: str = Depends(require_guest_session),
+    session: AsyncSession = Depends(get_session),
+):
+    customer = Customer(name=payload.name.strip(), owner_id=owner_id)
+    session.add(customer)
+    await session.commit()
+    await session.refresh(customer)
+    return {"id": customer.id, "name": customer.name}
+
 @router.get("/products")
 async def list_products(
     owner_id: str = Depends(require_guest_session),
@@ -84,6 +103,84 @@ async def list_products(
         {"id": product.id, "name": product.name, "price": product.price, "stock": product.stock}
         for product in products
     ]
+
+@router.post("/products", status_code=201)
+async def create_product(
+    payload: ProductCreate,
+    owner_id: str = Depends(require_guest_session),
+    session: AsyncSession = Depends(get_session),
+):
+    product = Product(
+        name=payload.name.strip(),
+        price=payload.price,
+        stock=payload.stock,
+        owner_id=owner_id,
+    )
+    session.add(product)
+    await session.commit()
+    await session.refresh(product)
+    return {
+        "id": product.id,
+        "name": product.name,
+        "price": product.price,
+        "stock": product.stock,
+    }
+
+@router.get("/suppliers")
+async def list_suppliers(
+    owner_id: str = Depends(require_guest_session),
+    session: AsyncSession = Depends(get_session),
+):
+    suppliers = (await session.execute(
+        select(Supplier)
+        .where(Supplier.owner_id == owner_id)
+        .order_by(Supplier.id)
+    )).scalars().all()
+    return [
+        {
+            "id": supplier.id,
+            "product_id": supplier.product_id,
+            "name": supplier.name,
+            "unit_price": supplier.unit_price,
+            "risk": supplier.risk,
+            "available_qty": supplier.available_qty,
+        }
+        for supplier in suppliers
+    ]
+
+@router.post("/suppliers", status_code=201)
+async def create_supplier(
+    payload: SupplierCreate,
+    owner_id: str = Depends(require_guest_session),
+    session: AsyncSession = Depends(get_session),
+):
+    product = (await session.execute(
+        select(Product).where(
+            Product.id == payload.product_id,
+            Product.owner_id == owner_id,
+        )
+    )).scalar_one_or_none()
+    if not product:
+        raise HTTPException(404, "Product not found")
+    supplier = Supplier(
+        product_id=payload.product_id,
+        name=payload.name.strip(),
+        unit_price=payload.unit_price,
+        risk=payload.risk,
+        available_qty=payload.available_qty,
+        owner_id=owner_id,
+    )
+    session.add(supplier)
+    await session.commit()
+    await session.refresh(supplier)
+    return {
+        "id": supplier.id,
+        "product_id": supplier.product_id,
+        "name": supplier.name,
+        "unit_price": supplier.unit_price,
+        "risk": supplier.risk,
+        "available_qty": supplier.available_qty,
+    }
 
 @router.post("/shopping/advice", response_model=ShoppingAdviceResponse)
 async def shopping_advice(

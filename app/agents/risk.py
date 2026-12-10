@@ -1,5 +1,6 @@
 from app.agents.base import Agent, AgentContext, AgentResult
 from app.agents.helpers import log_event
+from app.config import settings
 from app.tools.suppliers import SupplierRiskTool
 import httpx
 
@@ -17,18 +18,26 @@ class RiskAgent(Agent):
         scored = [await self.tools[0].execute(offer=offer) for offer in ctx.data["offers"]]
         ctx.data["risk_offers"] = scored
         best = min((offer["risk_score"] for offer in scored), default=None)
-        message = f"Scored {len(scored)} suppliers; lowest risk score is {best:.1f}" if best is not None else "No supplier risks to score"
+        message = (
+            f"Оценено поставщиков: {len(scored)}; минимальный риск {best:.1f}"
+            if best is not None else "Нет поставщиков для оценки риска"
+        )
         await log_event(session, ctx.workflow_id, self.name, "RISK_SCORED", message, scored)
+        if not settings.llm_enabled or not settings.llm_api_key.strip():
+            return AgentResult("OK", message, {"offers": scored})
         try:
             explanation = await self.llm.chat(
-                system="Explain supplier risk scores briefly. Do not change the scores or recommend a supplier.",
-                user=f"Supplier offers with deterministic risk scores: {scored}",
+                system=(
+                    "Кратко объясни оценки риска поставщиков на русском языке. "
+                    "Не меняй оценки и не выбирай поставщика. Используй только переданные факты."
+                ),
+                user=f"Предложения поставщиков и детерминированные оценки риска: {scored}",
             )
             await log_event(
-                session, ctx.workflow_id, self.name, "RISK_EXPLAINED", "Supplier risks explained by LLM", {"explanation": explanation},
+                session, ctx.workflow_id, self.name, "RISK_EXPLAINED", "Модель пояснила оценку рисков", {"explanation": explanation},
             )
         except (httpx.HTTPError, KeyError, TypeError, ValueError) as error:
             await log_event(
-                session, ctx.workflow_id, self.name, "LLM_UNAVAILABLE", "Risk explanation unavailable; deterministic score retained", {"error": str(error)},
+                session, ctx.workflow_id, self.name, "LLM_UNAVAILABLE", "Пояснение модели недоступно; детерминированная оценка сохранена", {"error": str(error)},
             )
         return AgentResult("OK", message, {"offers": scored})

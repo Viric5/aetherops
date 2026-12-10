@@ -12,7 +12,7 @@ class ManagerAgent(Agent):
     async def execute(self, ctx: AgentContext, session) -> AgentResult:
         candidates = ctx.data["affordable"]
         if not candidates:
-            return AgentResult("BLOCKED", "No supplier candidates")
+            return AgentResult("BLOCKED", "Нет подходящих предложений поставщиков")
         chosen = sorted(candidates, key=lambda offer: (offer["risk_score"], offer["total"]))[0]
         ctx.data["chosen"] = chosen
         purchase_order = PurchaseOrder(
@@ -29,7 +29,7 @@ class ManagerAgent(Agent):
             approval = Approval(
                 workflow_id=ctx.workflow_id,
                 requested_by=self.name,
-                reason=f"Purchase of {ctx.data['inventory']['shortage']} units from {chosen['name']}",
+                reason=f"Закупка {ctx.data['inventory']['shortage']} шт. у поставщика {chosen['name']}",
                 amount=chosen["total"],
                 status="PENDING",
             )
@@ -38,10 +38,10 @@ class ManagerAgent(Agent):
             ctx.data["approval_id"] = approval.id
             await log_event(
                 session, ctx.workflow_id, self.name, "APPROVAL_REQUIRED",
-                f"Approval required: {chosen['name']} purchase totals €{chosen['total']:.2f}", {"approval_id": approval.id, "chosen": chosen},
+                f"Требуется подтверждение: закупка у {chosen['name']} на €{chosen['total']:.2f}", {"approval_id": approval.id, "chosen": chosen},
             )
-            return AgentResult("WAITING_APPROVAL", f"Approval required for {chosen['name']} at €{chosen['total']:.2f}", {"approval_id": approval.id, "chosen": chosen})
+            return AgentResult("WAITING_APPROVAL", f"Нужно подтвердить закупку у {chosen['name']} на €{chosen['total']:.2f}", {"approval_id": approval.id, "chosen": chosen})
         purchase_order.status = "APPROVED"
-        message = f"Purchase auto-approved: {chosen['name']} at €{chosen['total']:.2f}"
+        message = f"Закупка одобрена автоматически: {chosen['name']} на €{chosen['total']:.2f}"
         await log_event(session, ctx.workflow_id, self.name, "AUTO_APPROVED", message, chosen)
         return AgentResult("APPROVED", message, chosen)

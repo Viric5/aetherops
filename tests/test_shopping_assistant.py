@@ -15,11 +15,22 @@ async def start_guest(client):
     assert response.status_code == 200
 
 
+async def add_catalog_product(client, name="Industrial Sensor", price=120, stock=180):
+    response = await client.post(
+        "/products",
+        json={"name": name, "price": price, "stock": stock},
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
 @pytest.mark.asyncio
 async def test_shopping_advice_ranks_matching_items_and_checks_total_budget(monkeypatch):
     monkeypatch.setattr(shopping, "settings", SimpleNamespace(llm_enabled=False, llm_api_key=""))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         await start_guest(client)
+        await add_catalog_product(client)
+        await add_catalog_product(client, "Control Module", 260, 900)
         response = await client.post("/shopping/advice", json={
             "need": "I need industrial sensors",
             "quantity": 10,
@@ -41,6 +52,7 @@ async def test_shopping_advice_asks_for_clarification_when_catalog_has_no_name_m
     monkeypatch.setattr(shopping, "settings", SimpleNamespace(llm_enabled=False, llm_api_key=""))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         await start_guest(client)
+        await add_catalog_product(client)
         response = await client.post("/shopping/advice", json={
             "need": "I need cat food",
             "quantity": 1,
@@ -50,7 +62,7 @@ async def test_shopping_advice_asks_for_clarification_when_catalog_has_no_name_m
     advice = response.json()
     assert advice["needs_clarification"] is True
     assert advice["recommendations"][0]["matched_terms"] == []
-    assert "couldn't find a direct name match" in advice["response"]
+    assert "Не удалось найти точное совпадение" in advice["response"]
 
 
 @pytest.mark.asyncio
@@ -62,6 +74,7 @@ async def test_shopping_advice_falls_back_explicitly_when_optional_model_is_unav
     monkeypatch.setattr(shopping.llm, "chat", unavailable_model)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         await start_guest(client)
+        await add_catalog_product(client)
         response = await client.post("/shopping/advice", json={
             "need": "industrial sensor",
             "quantity": 1,
@@ -70,7 +83,7 @@ async def test_shopping_advice_falls_back_explicitly_when_optional_model_is_unav
     assert response.status_code == 200
     advice = response.json()
     assert advice["response_source"] == "deterministic"
-    assert "model could not provide an explanation" in advice["notice"]
+    assert "пояснение модели" in advice["notice"]
     assert advice["recommendations"][0]["name"] == "Industrial Sensor"
 
 
@@ -78,6 +91,7 @@ async def test_shopping_advice_falls_back_explicitly_when_optional_model_is_unav
 async def test_shopping_advice_validates_quantity_and_budget():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         await start_guest(client)
+        await add_catalog_product(client)
         zero_quantity = await client.post("/shopping/advice", json={
             "need": "industrial sensors",
             "quantity": 0,
@@ -89,3 +103,36 @@ async def test_shopping_advice_validates_quantity_and_budget():
 
     assert zero_quantity.status_code == 422
     assert negative_budget.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_shopping_advice_returns_clear_empty_catalog_message(monkeypatch):
+    monkeypatch.setattr(shopping, "settings", SimpleNamespace(llm_enabled=False, llm_api_key=""))
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await start_guest(client)
+        response = await client.post("/shopping/advice", json={
+            "need": "нужны датчики",
+            "quantity": 2,
+        })
+
+    assert response.status_code == 200
+    advice = response.json()
+    assert advice["recommendations"] == []
+    assert "Каталог пока пуст" in advice["response"]
+
+
+@pytest.mark.asyncio
+async def test_shopping_advice_matches_cyrillic_product_names(monkeypatch):
+    monkeypatch.setattr(shopping, "settings", SimpleNamespace(llm_enabled=False, llm_api_key=""))
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await start_guest(client)
+        await add_catalog_product(client, "Датчик давления", 12, 20)
+        response = await client.post("/shopping/advice", json={
+            "need": "Нужны датчики давления",
+            "quantity": 2,
+        })
+
+    assert response.status_code == 200
+    advice = response.json()
+    assert advice["needs_clarification"] is False
+    assert advice["recommendations"][0]["matched_terms"] == ["давления", "датчик"]

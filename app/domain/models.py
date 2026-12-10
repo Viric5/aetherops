@@ -46,6 +46,7 @@ class Supplier(Base):
     risk: Mapped[str] = mapped_column(String(20), nullable=False)
     available_qty: Mapped[int] = mapped_column(Integer, nullable=False)
     owner_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    product_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 class Inventory(Base):
     __tablename__ = "inventory"

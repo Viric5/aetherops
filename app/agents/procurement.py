@@ -17,6 +17,7 @@ class ProcurementAgent(Agent):
         suppliers = await self.tools[0].execute(
             session=session,
             owner_id=ctx.data["owner_id"],
+            product_id=ctx.data["order"].product_id,
             quantity=shortage,
         )
         offers = [
@@ -24,6 +25,6 @@ class ProcurementAgent(Agent):
             for supplier in suppliers
         ]
         ctx.data["offers"] = offers
-        message = f"Collected {len(offers)} supplier offers for {shortage} units"
+        message = f"Получено предложений поставщиков: {len(offers)} на {shortage} шт."
         await log_event(session, ctx.workflow_id, self.name, "SUPPLIERS_FOUND", message, offers)
         return AgentResult("OK", message, {"offers": offers})
