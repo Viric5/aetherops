@@ -25,7 +25,10 @@ def test_existing_product_table_gets_catalog_source_column():
             connection.exec_driver_sql(
                 "CREATE TABLE products (id INTEGER PRIMARY KEY, owner_id VARCHAR(36))"
             )
+            connection.exec_driver_sql("INSERT INTO products (id) VALUES (1)")
             _ensure_owner_columns(connection)
+            _ensure_owner_columns(connection)
+            assert connection.exec_driver_sql("SELECT currency, details, listed FROM products").one() == ("EUR", "", 1)
             columns = {
                 column["name"] for column in inspect(connection).get_columns("products")
             }

@@ -1,8 +1,12 @@
-from sqlalchemy import select
+from sqlalchemy import select, update
 from app.agents.base import AgentContext
 from app.agents.helpers import log_event
 from app.agents.agents import SalesAgent, InventoryAgent, ProcurementAgent, RiskAgent, FinanceAgent, ManagerAgent
-from app.domain.models import Approval, Order, PurchaseOrder, Supplier, Transaction, Workflow, WorkflowStatus
+from app.domain.models import Approval, Order, Product, PurchaseOrder, Supplier, Transaction, Workflow, WorkflowStatus
+
+
+class FulfillmentConflict(Exception):
+    """Inventory or supplier capacity changed after the proposal was created."""
 
 class Orchestrator:
     def __init__(self):
@@ -88,17 +92,24 @@ class Orchestrator:
         )).scalars().first()
         if not purchase_order:
             raise ValueError("Purchase proposal not found")
-        supplier = (await session.execute(
-            select(Supplier)
-            .where(
-                Supplier.id == purchase_order.supplier_id,
-                Supplier.owner_id == workflow.owner_id,
-            )
-            .with_for_update()
-        )).scalar_one()
-        if supplier.available_qty < purchase_order.quantity:
-            raise ValueError(f"Supplier {supplier.name} no longer has enough capacity")
-        supplier.available_qty -= purchase_order.quantity
+        # Only the shortage is purchased. The rest was not reserved while awaiting approval.
+        order = await session.get(Order, workflow.order_id)
+        from_stock = order.quantity - purchase_order.quantity
+        stock = await session.execute(
+            update(Product).where(
+                Product.id == order.product_id, Product.owner_id == workflow.owner_id,
+                Product.stock >= from_stock,
+            ).values(stock=Product.stock - from_stock)
+        )
+        capacity = await session.execute(
+            update(Supplier).where(
+                Supplier.id == purchase_order.supplier_id, Supplier.owner_id == workflow.owner_id,
+                Supplier.product_id == order.product_id, Supplier.available_qty >= purchase_order.quantity,
+            ).values(available_qty=Supplier.available_qty - purchase_order.quantity)
+        )
+        if stock.rowcount != 1 or capacity.rowcount != 1:
+            await session.rollback()
+            raise FulfillmentConflict("Остатки или предложение поставщика изменились. Пересчитайте заказ.")
         purchase_order.status = "APPROVED"
         session.add(Transaction(
             workflow_id=workflow.id,

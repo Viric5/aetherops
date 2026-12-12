@@ -1,7 +1,9 @@
 from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.schema import CreateColumn
+
 from app.config import settings
-from app.domain.models import Base
+from app.domain.models import Base, Product
 
 engine = create_async_engine(settings.database_url, echo=False, pool_pre_ping=True)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
@@ -22,12 +24,15 @@ def _ensure_owner_columns(connection):
         connection.exec_driver_sql(
             "ALTER TABLE suppliers ADD COLUMN product_id INTEGER"
         )
-    if "products" in inspector.get_table_names() and "source_url" not in {
-        column["name"] for column in inspector.get_columns("products")
-    }:
-        connection.exec_driver_sql(
-            "ALTER TABLE products ADD COLUMN source_url VARCHAR(2048)"
-        )
+    if "products" in inspector.get_table_names():
+        columns = {c["name"] for c in inspector.get_columns("products")}
+        for name in ("source_url", "catalog_key", "product_url", "currency", "details",
+                     "available", "previous_price", "checked_at", "listed"):
+            if name not in columns:
+                definition = CreateColumn(Product.__table__.c[name]).compile(dialect=connection.dialect)
+                connection.exec_driver_sql(f"ALTER TABLE products ADD COLUMN {definition}")
+        for index in Product.__table__.indexes:
+            index.create(connection, checkfirst=True)
 
 
 def _sync_postgres_sequences(connection):

@@ -3,6 +3,7 @@ from pathlib import Path
 
 TEST_DATABASE = Path("test-aetherops.db")
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test-aetherops.db"
+os.environ["LLM_ENABLED"] = "false"
 
 import pytest_asyncio
 

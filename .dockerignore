@@ -1,6 +1,9 @@
 .git
 .gitignore
 .env
+.env.*
+*.cookies
+docs
 .venv
 __pycache__
 .pytest_cache

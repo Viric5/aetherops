@@ -36,11 +36,12 @@ def test_parse_catalog_reads_schema_products_inside_item_list():
     """
 
     assert catalog_import.parse_catalog_html(document) == [
-        CatalogProduct(name="Датчик давления", price=19.95)
+        CatalogProduct(name="Датчик давления", price=19.95),
+        CatalogProduct(name="Not EUR", price=12, currency="USD"),
     ]
 
 
-def test_catalog_requires_structured_euro_pricing():
+def test_catalog_requires_a_priced_offer():
     with pytest.raises(CatalogImportError, match="Schema.org"):
         catalog_import.parse_catalog_html("<html><body>Обычная страница магазина</body></html>")
 

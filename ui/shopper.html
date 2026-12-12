@@ -3,98 +3,143 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f5ef">
-  <title>Помощник по закупкам | AetherOps</title>
+  <meta name="theme-color" content="#f7f8fc">
+  <title>Подбор товаров · AetherOps</title>
   <link rel="stylesheet" href="/ui/shopper.css">
+  <script src="/ui/shopper.js" defer></script>
 </head>
 <body>
-  <main class="page">
-    <header class="topbar">
-      <a class="brand" href="/"><span class="brand-mark">✦</span>AetherOps</a>
-      <a class="back-link" href="/">Панель агентов <span>↗</span></a>
-    </header>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M10 3c1.2 6.7 2.3 7.8 9 9-6.7 1.2-7.8 2.3-9 9-1.2-6.7-2.3-7.8-9-9 6.7-1.2 7.8-2.3 9-9ZM19 1v6m-3-3h6m-2 12v5m-2.5-2.5h5"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 13.5a5 5 0 0 0 7.2 0l3-3a5 5 0 1 0-7-7l-1.7 1.7M14 10.5a5 5 0 0 0-7.2 0l-3 3a5 5 0 1 0 7 7l1.7-1.7"/></symbol>
+    <symbol id="bag" viewBox="0 0 24 24"><path d="M4 7h16l1 13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM8 10V6a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.3c-1 .8-2 1.2-2 2.7m0 3h.01"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1Zm10-10 4 4"/></symbol>
+    <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="tag" viewBox="0 0 24 24"><path d="M3 4h10l9 9-9 9-10-10Z"/><circle cx="8" cy="9" r="1.4"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="/">
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#6044ef"/><path d="m6 26 9-19h5l-9 19Zm10 0 6-13 7 13h-5l-2-4-2 4Z" fill="white"/></svg>
+        AetherOps
+      </a>
+      <nav><a aria-current="page" href="/">Подбор</a><a href="/ui/">Закупки <svg><use href="#external"/></svg></a></nav>
+      <button class="plain" id="help-button"><svg><use href="#help"/></svg>Как это работает</button>
+    </div>
+  </header>
 
-    <section class="hero">
-      <div>
-        <p class="eyebrow"><span class="pulse"></span> AETHEROPS · ПОМОЩНИК ПО ЗАКУПКАМ</p>
-        <h1>Покупайте нужное.<br><em>Понимайте выбор.</em></h1>
+  <main class="wrap">
+    <div class="intro">
+      <div><h1>Помощник по покупкам</h1>
+        <p>Добавьте товары из магазинов и расскажите, что для вас важно.</p>
       </div>
-      <p class="hero-copy">Опишите потребность, количество и бюджет. Агент проверит ваш каталог и остатки, сравнит варианты и объяснит рекомендацию до оформления заказа.</p>
-    </section>
+      <button class="mode" id="mode-button"><span></span><b id="mode">Подключение…</b></button>
+    </div>
+    <div id="demo-bar" hidden>Пример с вымышленными товарами. Ваш каталог не изменится. <button class="plain" id="exit-demo">Выйти из примера</button></div>
+    <p role="alert" id="page-error" class="error"></p>
 
-    <section class="workspace">
-      <div class="main-column">
-        <form class="panel request-panel" id="advice-form">
-          <div class="panel-title">
-            <div><p class="eyebrow">01 / ЗАПРОС</p><h2>Что нужно закупить?</h2></div>
-            <span class="local-pill"><span>●</span> Ваше рабочее пространство</span>
+    <div class="layout">
+      <section class="panel" id="request-panel">
+        <form id="advice-form">
+          <div class="heading"><span class="icon"><svg><use href="#spark"/></svg></span><h2>Что вы ищете?</h2></div>
+          <div class="request">
+            <textarea id="need" aria-label="Ваш запрос" required minlength="2" maxlength="500" rows="4" placeholder="Например, беспроводные наушники для поездок. Важны шумоподавление и долгая работа без зарядки."></textarea>
+            <span id="counter">0 / 500</span>
           </div>
-          <label class="sr-only" for="need">Опишите потребность</label>
-          <textarea id="need" name="need" rows="3" minlength="3" maxlength="500" required placeholder="Например: нужны промышленные датчики для новой линии"></textarea>
-          <div class="form-row">
-            <label>Количество<input id="quantity" name="quantity" type="number" min="1" max="10000" value="10" required></label>
-            <label>Бюджет <span class="optional">(необязательно · EUR)</span><input id="budget" name="budget" type="number" min="0.01" step="0.01" placeholder="Например, 1500"></label>
-            <button class="submit-button" id="submit-button" type="submit">Сравнить варианты <span>↗</span></button>
+          <div class="fields">
+            <label>Общий бюджет
+              <span class="control money"><input id="budget" type="number" min="0.01" step="0.01" max="10000000000000" placeholder="Без лимита">
+                <select id="currency" aria-label="Валюта"><option>RUB</option><option>EUR</option><option>USD</option><option>GBP</option><option>KZT</option><option>BYN</option></select>
+              </span>
+            </label>
+            <label>Количество
+              <span class="control stepper"><button type="button" id="minus" aria-label="Уменьшить количество">−</button>
+                <input id="quantity" type="number" min="1" max="10000" required value="1">
+                <button type="button" id="more" aria-label="Увеличить количество">+</button>
+              </span>
+            </label>
           </div>
-          <p class="privacy-note">Расчёты основаны на ваших товарах, ценах и остатках. Если администратор включил OpenRouter, текст запроса и данные рекомендаций передаются выбранной модели для пояснения.</p>
-          <p class="privacy-note" id="model-status" role="status">Проверяем подключение модели…</p>
-          <p class="error" id="error" role="alert"></p>
+          <fieldset>
+            <legend>Что в приоритете?</legend>
+            <div class="choices">
+              <label><input type="radio" value="match" name="priority" checked><svg><use href="#target"/></svg>Лучшее совпадение</label>
+              <label><input type="radio" value="price" name="priority"><svg><use href="#tag"/></svg>Низкая цена</label>
+            </div>
+          </fieldset>
+          <label class="switch"><input type="checkbox" id="only-available">Только в наличии</label>
+          <button type="submit" class="primary" id="ask" disabled><svg><use href="#spark"/></svg><span>Подобрать товары</span></button>
+          <p class="error" role="alert" id="advice-error"></p>
+          <p id="privacy" class="hint"></p>
         </form>
-
-        <section class="panel answer-panel" id="answer-panel" aria-live="polite">
-          <div class="panel-title">
-            <div><p class="eyebrow">02 / АНАЛИЗ АГЕНТА</p><h2 id="answer-title">Здесь появится сравнение</h2></div>
-            <span class="mode-badge" id="mode-badge">ГОТОВ</span>
+        <div id="answer" hidden aria-live="polite">
+          <div class="heading"><span class="icon"><svg><use href="#spark"/></svg></span><h2>Результат подбора</h2>
+            <button id="back" class="plain"><svg><use href="#edit"/></svg>Изменить</button>
           </div>
-          <p class="answer-copy" id="answer-copy">Агент сопоставит запрос с названиями товаров, учтёт стоимость, бюджет и остатки. Заказ без вашего действия не оформляется.</p>
-          <div id="recommendations" class="recommendations"><p class="muted">Добавьте каталог товаров, чтобы начать анализ.</p></div>
-        </section>
-      </div>
+          <p id="summary"></p><p class="hint" id="analysis-info"></p>
+          <div id="recommendations"></div>
+          <button id="again" class="secondary">Уточнить запрос</button>
+        </div>
+      </section>
 
-      <aside class="side-column">
-        <section class="panel order-panel">
-          <p class="eyebrow">03 / ОФОРМЛЕНИЕ</p>
-          <h2>Передать выбор на проверку.</h2>
-          <p>Компания не требуется: выберите товар, и агенты проверят склад, поставщиков, риски, бюджет и необходимость подтверждения.</p>
-          <div class="order-note"><span>↳</span><p>Покупки выше лимита ждут вашего подтверждения. Система ничего не оплачивает и не заказывает автоматически.</p></div>
-          <div id="order-status" class="order-status" role="status"></div>
-        </section>
-        <section class="panel catalog-panel">
-          <div class="panel-title"><div><p class="eyebrow">ВАШ КАТАЛОГ</p><h2>Данные для сравнения</h2></div></div>
-          <div id="catalog" class="catalog-list"><p class="muted">Загрузка каталога…</p></div>
-        </section>
-        <details class="panel catalog-panel">
-          <summary class="eyebrow" style="cursor:pointer">Добавить товары и поставщиков</summary>
-          <p class="muted">Импортируйте каталог с открытой страницы или внесите данные вручную. Остатки и поставщики указываются отдельно — они не берутся с сайта.</p>
-          <form id="catalog-import-form" class="data-form">
-            <strong>Импорт каталога по ссылке</strong>
-            <label>Публичная HTTPS-ссылка<input name="url" type="url" maxlength="2048" required placeholder="https://"></label>
-            <label>Фактический остаток на вашем складе<input name="initial_stock" type="number" min="0" max="1000000" value="0" required></label>
-            <p class="muted">Поддерживаются товары Schema.org с ценой в EUR. Страница должна открываться без входа.</p>
-            <button class="buy-button" type="submit">Импортировать каталог</button>
-            <p id="catalog-import-status" class="muted" role="status"></p>
+      <section class="panel" id="catalog-panel">
+        <div class="heading"><span class="icon"><svg><use href="#bag"/></svg></span><h2 id="catalog-title">Мой каталог</h2><span id="count">0</span></div>
+        <div id="catalog-actions">
+          <form id="catalog-import-form">
+            <div class="import-line">
+              <div class="control"><svg><use href="#link"/></svg><input aria-label="Ссылка на каталог" id="url" type="url" maxlength="2048" required placeholder="Ссылка на каталог или товар"></div>
+              <button class="secondary" id="import-button" disabled>Добавить</button>
+            </div>
+            <p class="hint">Публичная HTTPS-ссылка на страницу или YML-фид</p>
           </form>
-          <form id="product-form" class="data-form">
-            <strong>Товар</strong>
-            <label>Название<input name="name" maxlength="200" required placeholder="Например, промышленный датчик"></label>
-            <label>Цена за единицу (€)<input name="price" type="number" min="0.01" step="0.01" required></label>
-            <label>Остаток на складе<input name="stock" type="number" min="0" step="1" required></label>
-            <button class="buy-button" type="submit">Добавить товар</button>
-          </form>
-          <form id="supplier-form" class="data-form">
-            <strong>Поставщик</strong>
-            <label>Для товара<select name="product_id" id="supplier-product" required></select></label>
-            <label>Название поставщика<input name="name" maxlength="200" required></label>
-            <label>Цена за единицу (€)<input name="unit_price" type="number" min="0.01" step="0.01" required></label>
-            <label>Риск<select name="risk"><option value="LOW">Низкий</option><option value="MEDIUM">Средний</option><option value="HIGH">Высокий</option></select></label>
-            <label>Доступное количество<input name="available_qty" type="number" min="1" step="1" required></label>
-            <button class="buy-button" type="submit">Добавить поставщика</button>
-          </form>
-        </details>
-        <p class="footnote">AetherOps · Ваши решения остаются прозрачными, проверяемыми и под вашим контролем.</p>
-      </aside>
-    </section>
+          <button class="plain" id="add-manual"><svg><use href="#plus"/></svg>Добавить вручную</button>
+          <p id="status" role="status"></p>
+        </div>
+        <div id="empty" hidden>
+          <img src="/ui/catalog.svg" alt="" width="220" height="152">
+          <h3>В каталоге пока пусто</h3>
+          <p>Добавьте товары для сравнения или посмотрите, как работает подбор.</p>
+          <button id="try-demo" class="plain">Попробовать на примере <svg><use href="#chevron"/></svg></button>
+        </div>
+        <div id="filled" hidden>
+          <div id="sources"><select id="source" aria-label="Сравнивать товары из каталога"></select>
+            <button class="secondary" id="reload" aria-label="Обновить выбранный каталог" title="Обновить цены"><svg><use href="#refresh"/></svg></button>
+          </div>
+          <input type="search" id="search" aria-label="Фильтр списка" placeholder="Поиск в списке товаров">
+          <div id="catalog"></div>
+        </div>
+      </section>
+    </div>
+    <footer><span><svg><use href="#lock"/></svg>Ваш каталог привязан к этому браузеру</span><span>Цены и наличие проверяйте на сайте магазина</span></footer>
   </main>
-  <script src="/ui/shopper.js" defer></script>
+
+  <dialog id="manual">
+    <div class="heading"><h2>Добавить товар</h2><button class="close" aria-label="Закрыть">×</button></div>
+    <form id="product-form">
+      <label>Название<input name="name" required maxlength="200" placeholder="Модель или название"></label>
+      <label>Характеристики<textarea name="details" maxlength="800" rows="3" placeholder="Материал, размер, функции"></textarea></label>
+      <div class="fields"><label>Цена за штуку<input name="price" type="number" min="0.01" max="999999999.99" step="0.01" required></label>
+        <label>Валюта<select name="currency" id="manual-currency"></select></label></div>
+      <label>Количество на вашем складе<input type="number" name="stock" value="0" min="0" max="1000000" required></label>
+      <p class="error" id="manual-error" role="alert"></p>
+      <button class="primary" type="submit">Добавить в каталог</button>
+    </form>
+  </dialog>
+  <dialog id="help-dialog">
+    <div class="heading"><h2>Как работает подбор</h2><button class="close" aria-label="Закрыть">×</button></div>
+    <h3>1. Соберите каталог</h3>
+    <p>Вставьте ссылку на публичную страницу магазина или YML-фид до 2 МБ. Читаем до 500 товаров с одной страницы. Сайтам с авторизацией или загрузкой цен через JavaScript может потребоваться ручной ввод.</p>
+    <h3>2. Задайте условия</h3>
+    <p>Выберите магазин или сравните все источники. Бюджет действует на всё количество в одной валюте. Доставка в цену не входит. Подбор исключает распроданные товары. Фильтр наличия также скроет позиции с неизвестным статусом.</p>
+    <h3>3. Сравните варианты</h3>
+    <p>Локально учитываются слова из названия и описания. Если включён ИИ, модель сравнивает до 24 отобранных предложений по смыслу. Её выводы могут содержать ошибки. Помощник не делает заказов.</p>
+    <p id="model-status"></p>
+    <label id="ai-label" class="switch" hidden><input type="checkbox" id="use-ai" checked>Использовать ИИ для подбора</label>
+  </dialog>
 </body>
 </html>

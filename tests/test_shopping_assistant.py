@@ -44,7 +44,7 @@ async def test_shopping_advice_ranks_matching_items_and_checks_total_budget(monk
     assert advice["recommendations"][0]["name"] == "Industrial Sensor"
     assert advice["recommendations"][0]["total_price"] == 1200
     assert advice["recommendations"][0]["within_budget"] is True
-    assert advice["recommendations"][1]["within_budget"] is False
+    assert len(advice["recommendations"]) == 1
 
 
 @pytest.mark.asyncio
@@ -61,7 +61,7 @@ async def test_shopping_advice_asks_for_clarification_when_catalog_has_no_name_m
     assert response.status_code == 200
     advice = response.json()
     assert advice["needs_clarification"] is True
-    assert advice["recommendations"][0]["matched_terms"] == []
+    assert advice["recommendations"] == []
     assert "Не удалось найти точное совпадение" in advice["response"]
 
 

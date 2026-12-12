@@ -1,11 +1,16 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Optional
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, true
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 class Base(DeclarativeBase):
     pass
+
+
+def _utcnow():
+    # Existing workflow columns use UTC without a database timezone.
+    return datetime.now(UTC).replace(tzinfo=None)
 
 class WorkflowStatus(str, Enum):
     RUNNING = "RUNNING"
@@ -32,12 +37,21 @@ class Warehouse(Base):
 
 class Product(Base):
     __tablename__ = "products"
+    __table_args__ = (Index("uq_workspace_offer", "owner_id", "catalog_key", unique=True),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     price: Mapped[float] = mapped_column(Float, nullable=False)
     stock: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     owner_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    catalog_key: Mapped[str | None] = mapped_column(String(64))
+    product_url: Mapped[str | None] = mapped_column(String(2048))
+    currency: Mapped[str] = mapped_column(String(3), default="EUR", server_default="EUR")
+    details: Mapped[str] = mapped_column(Text, default="", server_default="")
+    available: Mapped[bool | None] = mapped_column(Boolean)
+    previous_price: Mapped[float | None] = mapped_column(Float)
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    listed: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
 
 class Supplier(Base):
     __tablename__ = "suppliers"
@@ -73,8 +87,8 @@ class Workflow(Base):
     status: Mapped[str] = mapped_column(String(40), default=WorkflowStatus.RUNNING.value)
     current_step: Mapped[str] = mapped_column(String(100), nullable=False)
     decision: Mapped[Optional[str]] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, onupdate=_utcnow)
 
 class AgentEvent(Base):
     __tablename__ = "agent_events"
@@ -84,7 +98,7 @@ class AgentEvent(Base):
     event_type: Mapped[str] = mapped_column(String(100), nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
     payload: Mapped[Optional[str]] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
 
 class Approval(Base):
     __tablename__ = "approvals"

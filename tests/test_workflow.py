@@ -98,6 +98,7 @@ async def test_approval_finalizes_purchase_and_decrements_supplier_capacity():
         workflow = (await client.get(f"/workflows/{order['workflow_id']}" )).json()
         assert workflow["status"] == "COMPLETED"
         assert workflow["current_step"] == "completed"
+        assert (await client.get("/products")).json()[0]["stock"] == 0
 
         async with SessionLocal() as session:
             purchase = (await session.execute(
@@ -108,6 +109,28 @@ async def test_approval_finalizes_purchase_and_decrements_supplier_capacity():
             supplier = (await session.execute(select(Supplier).where(Supplier.id == chosen["id"]))).scalar_one()
             assert purchase.status == "APPROVED"
             assert supplier.available_qty == chosen["available_qty"] - 320
+
+
+async def test_small_purchase_uses_existing_stock_and_buys_only_shortage():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await start_guest(client)
+        order = await create_order(client, quantity=200)
+        assert order.json()["status"] == "COMPLETED"
+        assert (await client.get("/products")).json()[0]["stock"] == 0
+        assert (await client.get("/suppliers")).json()[0]["available_qty"] == 980
+
+
+async def test_stale_approval_rolls_back_both_stock_and_supplier_changes():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await start_guest(client)
+        order = (await create_order(client)).json()
+        approval = (await client.get("/approvals")).json()[0]
+        await client.post("/orders", json={"items": [{"product_id": order["product_id"], "quantity": 1}]})
+        result = await client.post(f"/approvals/{approval['id']}/approve")
+        assert result.status_code == 409
+        assert (await client.get("/products")).json()[0]["stock"] == 179
+        assert (await client.get("/suppliers")).json()[0]["available_qty"] == 1000
+        assert (await client.get("/approvals")).json()[0]["status"] == "PENDING"
 
 
 @pytest.mark.asyncio
