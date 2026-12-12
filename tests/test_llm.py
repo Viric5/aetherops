@@ -48,6 +48,12 @@ async def test_openrouter_request_uses_configured_model_and_bearer_key(monkeypat
     await LLMClient().chat("system", "user", json_object=True)
     assert calls["headers"]["Authorization"] == "Bearer test-key"
     assert calls["body"]["response_format"] == {"type": "json_object"}
+    assert calls["body"]["models"] == [settings.llm_model, "google/gemma-4-31b-it:free", "openrouter/free"]
+    assert "model" not in calls["body"]
+    settings.llm_base_url = "https://other.example/v1"
+    await LLMClient().chat("system", "user", json_object=True)
+    assert calls["body"]["model"] == settings.llm_model
+    assert "models" not in calls["body"]
 
 
 @pytest.mark.asyncio

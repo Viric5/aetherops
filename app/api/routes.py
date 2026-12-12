@@ -28,6 +28,7 @@ from app.api.schemas import (
 )
 from app.agents.shopping import shopping_agent
 from app.config import settings
+from app.llm import shopping_models
 from app.domain.models import Approval, AgentEvent, Customer, Order, Product, PurchaseOrder, Supplier, Workflow, WorkflowStatus
 from app.infrastructure.db import get_session
 from app.workflows.orchestrator import orchestrator
@@ -39,11 +40,13 @@ def workflow_to_response(w: Workflow):
 
 @router.get("/health")
 async def health():
+    enabled = settings.llm_enabled and bool(settings.llm_api_key.strip())
     return {
         "status": "ok",
         "service": "aetherops",
-        "llm_enabled": settings.llm_enabled and bool(settings.llm_api_key.strip()),
-        "llm_model": settings.llm_model if settings.llm_enabled and settings.llm_api_key.strip() else None,
+        "llm_enabled": enabled,
+        "llm_model": settings.llm_model if enabled else None,
+        "shopping_fallbacks": shopping_models()[1:] if enabled else [],
     }
 
 

@@ -262,8 +262,11 @@ async function initialize() {
     const [health] = await Promise.all([api("/health"), loadCatalog()]);
     hasAI = health.llm_enabled;
     $("ai-label").hidden = !hasAI;
-    $("model-status").textContent = hasAI ? "Настроена модель " + health.llm_model + "."
+    $("model-status").textContent = hasAI ? "Основная модель — " + health.llm_model + "."
       : "Сейчас доступен локальный подбор. Для ИИ нужны LLM_ENABLED=true и ключ LLM_API_KEY на сервере.";
+    if (health.shopping_fallbacks?.length) {
+      $("model-status").textContent += " При её недоступности OpenRouter может выбрать другую бесплатную модель.";
+    }
     showMode();
     setBusy(false);
   } catch (error) {
