@@ -45,7 +45,7 @@ function statusOf(item) {
     if (item.available === null) return "Наличие неизвестно";
     return item.available ? "В наличии" : "Нет в наличии";
   }
-  return item.stock ? "На складе " + item.stock + " шт." : "Добавлено вручную";
+  return item.stock ? "В наличии " + item.stock + " шт." : "Добавлено вручную";
 }
 
 function editRequest() {
