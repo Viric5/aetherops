@@ -1,61 +1,144 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AetherOps | Операционные решения</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
-:root{--ink:#17221d;--muted:#6d776f;--paper:#f3f5ef;--panel:#fffef9;--line:#dce4da;--lime:#c7f36b;--green:#28734f;--orange:#f49b5b;--red:#c75b53;--blue:#668bd1;--shadow:0 20px 50px #20352212}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0,#e1f2b7 0,transparent 28%),linear-gradient(135deg,#f7f8f2,#edf1eb);color:var(--ink);font-family:'Space Grotesk',sans-serif;min-height:100vh}button,input,select{font:inherit}button{border:0;cursor:pointer}.shell{max-width:1440px;margin:auto;padding:28px 34px 56px}.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:46px}.brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:-.5px;font-size:20px}.mark{display:grid;place-items:center;width:36px;height:36px;background:var(--ink);color:var(--lime);border-radius:10px;font-size:18px}.live{font:12px 'DM Mono',monospace;color:var(--green);display:flex;align-items:center;gap:8px}.live i{width:8px;height:8px;border-radius:50%;background:#5dcc7d;box-shadow:0 0 0 5px #5dcc7d22;animation:pulse 2s infinite}.intro{display:flex;justify-content:space-between;gap:30px;align-items:end;margin-bottom:28px}.eyebrow{text-transform:uppercase;letter-spacing:2px;font:11px 'DM Mono',monospace;color:var(--green);margin:0 0 12px}.intro h1{font-size:clamp(34px,5vw,66px);letter-spacing:-3px;line-height:.95;margin:0;max-width:720px}.intro p{color:var(--muted);max-width:410px;line-height:1.6;margin:0}.workbench{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(310px,.5fr);gap:18px}.panel{background:#fffffff0;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.panel-head{display:flex;justify-content:space-between;align-items:center;padding:20px 22px;border-bottom:1px solid var(--line)}.panel-head h2{font-size:16px;margin:0}.mono{font:12px 'DM Mono',monospace;color:var(--muted)}.pipeline{padding:24px 22px 26px}.section-kicker{font:10px 'DM Mono',monospace;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:0 0 10px}.agents{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.agent{position:relative;min-height:137px;padding:14px 10px;border:1px solid var(--line);border-radius:12px;background:#fafbf7;transition:.3s}.agent:after{content:'→';position:absolute;right:-13px;top:53px;color:#aab6aa;z-index:2}.agent:last-child:after{display:none}.agent.active{border-color:#a3d15a;background:#f4fbdf;transform:translateY(-4px);box-shadow:0 8px 18px #78a93322}.agent.done{background:#f0f8ed;border-color:#b5d8bb}.agent .icon{font-size:22px;margin-bottom:12px}.agent strong{display:block;font-size:13px}.agent small{display:block;color:var(--muted);font:10px 'DM Mono',monospace;margin-top:5px;line-height:1.35}.agent .state{position:absolute;bottom:10px;left:10px;font:9px 'DM Mono',monospace;text-transform:uppercase;color:var(--muted)}.agent .detail{position:absolute;right:10px;bottom:9px;color:var(--green);font:9px 'DM Mono',monospace}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.metric{padding:17px 18px;background:var(--ink);color:#f7faed;border-radius:13px}.metric small{display:block;color:#aeb8ac;font:10px 'DM Mono',monospace;text-transform:uppercase;letter-spacing:1px}.metric b{display:block;font-size:25px;margin-top:8px}.metric.accent{background:var(--lime);color:var(--ink)}.metric.accent small{color:#577035}.story{margin-top:18px;padding:22px}.story h2{margin:0 0 4px;font-size:16px}.story-lead{color:var(--muted);font-size:12px;margin:0 0 18px}.decision-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.decision-card{padding:14px;background:#f7f9f3;border:1px solid var(--line);border-radius:11px}.decision-card h3{font-size:12px;margin:0 0 9px}.decision-card p{font-size:12px;color:var(--muted);line-height:1.45;margin:0}.offer-list{display:grid;gap:7px}.offer{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;font-size:12px;padding:8px 10px;background:#fff;border-radius:7px}.offer b{font-size:12px}.offer span{font:10px 'DM Mono',monospace;color:var(--muted)}.offer.best{outline:2px solid var(--lime)}.offer.best b{color:var(--green)}.side{display:flex;flex-direction:column;gap:18px}.run{padding:22px}.run h2{font-size:18px;margin:0 0 7px}.run p{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 20px}.fields{display:flex;gap:8px}.fields label{flex:1;color:var(--muted);font:10px 'DM Mono',monospace;text-transform:uppercase}.fields input,.fields select,.run input{width:100%;margin-top:7px;border:1px solid var(--line);background:#f8faf5;border-radius:9px;padding:11px;color:var(--ink)}.run-btn{width:100%;margin-top:12px;padding:13px;background:var(--ink);border-radius:9px;color:var(--lime);font-weight:600}.run-btn:disabled{opacity:.5;cursor:wait}.approval{padding:22px}.approval h2{margin:0 0 12px;font-size:16px}.approval-box{background:#fff5e5;border:1px solid #f2d19d;border-radius:11px;padding:14px;font-size:13px;line-height:1.5}.approval-box strong{display:block;color:#9b5b1d;font:11px 'DM Mono',monospace;text-transform:uppercase;margin-bottom:7px}.approval-actions{display:flex;gap:8px;margin-top:13px}.approval-actions button{flex:1;padding:10px;border-radius:8px;font-size:12px;font-weight:600}.approve{background:var(--green);color:#fff}.reject{background:#fff;color:var(--red);border:1px solid #efc2bc}.activity{margin-top:18px}.event-list{padding:4px 22px 16px;max-height:350px;overflow:auto}.event{display:grid;grid-template-columns:100px 1fr auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #edf0eb;font-size:13px}.event:last-child{border-bottom:0}.event-agent{font:11px 'DM Mono',monospace;color:var(--green);text-transform:uppercase}.event b{font-size:12px}.event span{color:var(--muted);font-size:11px}.tag{justify-self:end;padding:4px 7px;border-radius:5px;background:#edf5df;color:var(--green);font:9px 'DM Mono',monospace}.tag.llm{background:#e8e5fa;color:#65559b}.empty{padding:22px 0;color:var(--muted);font-size:13px}.error{color:var(--red);font-size:12px;margin-top:10px}@keyframes pulse{50%{opacity:.35}}@media(max-width:1000px){.workbench{grid-template-columns:1fr}.agents{grid-template-columns:repeat(3,1fr)}.agent:after{display:none}}@media(max-width:600px){.shell{padding:20px 15px 40px}.topbar{margin-bottom:34px}.intro{display:block}.intro p{margin-top:18px}.agents{grid-template-columns:repeat(2,1fr)}.metrics,.decision-grid{grid-template-columns:1fr}.event{grid-template-columns:80px 1fr}.tag{display:none}}
-</style></head><body><main class="shell">
-<header class="topbar"><div class="brand"><span class="mark">✦</span>AetherOps</div><div style="display:flex;align-items:center;gap:22px"><a href="/ui/shopper.html" style="color:var(--green);font-size:13px;font-weight:600;text-decoration:none">Каталог и настройка ↗</a><div class="live"><i></i> СИСТЕМА АКТИВНА <span class="mono">/</span> 6 АГЕНТОВ</div></div></header>
-<section class="intro"><div><p class="eyebrow">Панель операционных решений</p><h1>Решения —<br>на виду.</h1></div><p>Шесть агентов проверят заказ, склад, поставщиков, риски и бюджет. Посмотрите факты и подтвердите решение, если это потребуется.</p></section>
-<section class="workbench"><div><div class="panel pipeline"><div class="panel-head"><div><p class="section-kicker">Цепочка решений</p><h2>Работа агентов</h2></div><span id="workflowLabel" class="mono">Ожидает заказа</span></div><div id="agents" class="agents"></div><div class="metrics"><div class="metric"><small>Статус заказа</small><b id="statusValue">ГОТОВ</b></div><div class="metric accent"><small>Минимальный риск</small><b id="riskValue">—</b></div><div class="metric"><small>Время анализа</small><b id="latencyValue">—</b></div></div></div><div class="panel story"><p class="section-kicker">Обоснование решения</p><h2 id="storyTitle">Пока нет запущенного заказа</h2><p id="storyLead" class="story-lead">Добавьте каталог товаров и выберите позицию. Агенты покажут, как пришли к решению.</p><div id="decisionGrid" class="decision-grid"><div class="decision-card"><h3>01 · Проверка</h3><p>Агент проверит заказ и текущий остаток выбранного товара.</p></div><div class="decision-card"><h3>02 · Сравнение</h3><p>Если товара не хватит, агенты сравнят поставщиков, риски и бюджет.</p></div></div></div><div class="panel activity"><div class="panel-head"><h2>Журнал агентов</h2><span id="eventCount" class="mono">0 событий</span></div><div id="events" class="event-list"><div class="empty">Запустите заказ, чтобы увидеть ход анализа.</div></div></div></div>
-<aside class="side">
-  <div class="panel run">
-    <p class="section-kicker">Ваш каталог</p><h2>Импортировать товары</h2>
-    <p>Вставьте публичную HTTPS-ссылку на страницу каталога. Импортируются только товары с разметкой Schema.org и ценой в EUR.</p>
-    <form id="catalogImportForm">
-      <label>Ссылка на каталог<input id="catalogUrl" type="url" maxlength="2048" required placeholder="https://"></label>
-      <label style="display:block;margin-top:8px">Остаток на вашем складе<input id="initialStock" type="number" min="0" max="1000000" value="0" required style="width:100%;margin-top:7px;border:1px solid var(--line);background:#f8faf5;border-radius:9px;padding:11px;color:var(--ink)"></label>
-      <p class="empty" style="font-size:11px;padding:4px 0">Остаток не считывается с сайта — укажите его сами. Ссылка не должна требовать входа.</p>
-      <button id="importButton" class="run-btn" type="submit">Загрузить каталог ↗</button>
-      <p id="importStatus" class="empty" role="status" style="font-size:12px;padding:8px 0"></p>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>Подбор товаров · AetherOps</title>
+  <link rel="stylesheet" href="/ui/shopper.css">
+  <script src="/ui/shopper.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M10 3c1.2 6.7 2.3 7.8 9 9-6.7 1.2-7.8 2.3-9 9-1.2-6.7-2.3-7.8-9-9 6.7-1.2 7.8-2.3 9-9ZM19 1v6m-3-3h6m-2 12v5m-2.5-2.5h5"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 13.5a5 5 0 0 0 7.2 0l3-3a5 5 0 1 0-7-7l-1.7 1.7M14 10.5a5 5 0 0 0-7.2 0l-3 3a5 5 0 1 0 7 7l1.7-1.7"/></symbol>
+    <symbol id="bag" viewBox="0 0 24 24"><path d="M4 7h16l1 13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM8 10V6a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.3c-1 .8-2 1.2-2 2.7m0 3h.01"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1Zm10-10 4 4"/></symbol>
+    <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="tag" viewBox="0 0 24 24"><path d="M3 4h10l9 9-9 9-10-10Z"/><circle cx="8" cy="9" r="1.4"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="/">
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#6044ef"/><path d="m6 26 9-19h5l-9 19Zm10 0 6-13 7 13h-5l-2-4-2 4Z" fill="white"/></svg>
+        AetherOps
+      </a>
+      <button class="plain" id="help-button"><svg><use href="#help"/></svg>Как это работает</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div><h1>Помощник по покупкам</h1>
+        <p>Добавьте товары из магазинов и расскажите, что для вас важно.</p>
+      </div>
+      <button class="mode" id="mode-button"><span></span><b id="mode">Подключение…</b></button>
+    </div>
+    <div id="demo-bar" hidden>Пример с вымышленными товарами. Ваш каталог не изменится. <button class="plain" id="exit-demo">Выйти из примера</button></div>
+    <p role="alert" id="page-error" class="error"></p>
+
+    <div class="layout">
+      <section class="panel" id="request-panel">
+        <form id="advice-form">
+          <div class="heading"><span class="icon"><svg><use href="#spark"/></svg></span><h2>Что вы ищете?</h2></div>
+          <div class="request">
+            <textarea id="need" aria-label="Ваш запрос" required minlength="2" maxlength="500" rows="4" placeholder="Например, беспроводные наушники для поездок. Важны шумоподавление и долгая работа без зарядки."></textarea>
+            <span id="counter">0 / 500</span>
+          </div>
+          <div class="fields">
+            <label>Общий бюджет
+              <span class="control money"><input id="budget" type="number" min="0.01" step="0.01" max="10000000000000" placeholder="Без лимита">
+                <select id="currency" aria-label="Валюта"><option>RUB</option><option>EUR</option><option>USD</option><option>GBP</option><option>KZT</option><option>BYN</option></select>
+              </span>
+            </label>
+            <label>Количество
+              <span class="control stepper"><button type="button" id="minus" aria-label="Уменьшить количество">−</button>
+                <input id="quantity" type="number" min="1" max="10000" required value="1">
+                <button type="button" id="more" aria-label="Увеличить количество">+</button>
+              </span>
+            </label>
+          </div>
+          <fieldset>
+            <legend>Что в приоритете?</legend>
+            <div class="choices">
+              <label><input type="radio" value="match" name="priority" checked><svg><use href="#target"/></svg>Лучшее совпадение</label>
+              <label><input type="radio" value="price" name="priority"><svg><use href="#tag"/></svg>Низкая цена</label>
+            </div>
+          </fieldset>
+          <label class="switch"><input type="checkbox" id="only-available">Только в наличии</label>
+          <button type="submit" class="primary" id="ask" disabled><svg><use href="#spark"/></svg><span>Подобрать товары</span></button>
+          <p class="error" role="alert" id="advice-error"></p>
+          <p id="privacy" class="hint"></p>
+        </form>
+        <div id="answer" hidden aria-live="polite">
+          <div class="heading"><span class="icon"><svg><use href="#spark"/></svg></span><h2>Результат подбора</h2>
+            <button id="back" class="plain"><svg><use href="#edit"/></svg>Изменить</button>
+          </div>
+          <p id="summary"></p><p class="hint" id="analysis-info"></p>
+          <div id="recommendations"></div>
+          <button id="again" class="secondary">Уточнить запрос</button>
+        </div>
+      </section>
+
+      <section class="panel" id="catalog-panel">
+        <div class="heading"><span class="icon"><svg><use href="#bag"/></svg></span><h2 id="catalog-title">Мой каталог</h2><span id="count">0</span></div>
+        <div id="catalog-actions">
+          <form id="catalog-import-form">
+            <div class="import-line">
+              <div class="control"><svg><use href="#link"/></svg><input aria-label="Ссылка на каталог" id="url" type="url" maxlength="2048" required placeholder="Ссылка на каталог или товар"></div>
+              <button class="secondary" id="import-button" disabled>Добавить</button>
+            </div>
+            <p class="hint">Публичная HTTPS-ссылка на страницу или YML-фид</p>
+          </form>
+          <button class="plain" id="add-manual"><svg><use href="#plus"/></svg>Добавить вручную</button>
+          <p id="status" role="status"></p>
+        </div>
+        <div id="empty" hidden>
+          <img src="/ui/catalog.svg" alt="" width="220" height="152">
+          <h3>В каталоге пока пусто</h3>
+          <p>Добавьте товары для сравнения или посмотрите, как работает подбор.</p>
+          <button id="try-demo" class="plain">Попробовать на примере <svg><use href="#chevron"/></svg></button>
+        </div>
+        <div id="filled" hidden>
+          <div id="sources"><select id="source" aria-label="Сравнивать товары из каталога"></select>
+            <button class="secondary" id="reload" aria-label="Обновить выбранный каталог" title="Обновить цены"><svg><use href="#refresh"/></svg></button>
+          </div>
+          <input type="search" id="search" aria-label="Фильтр списка" placeholder="Поиск в списке товаров">
+          <div id="catalog"></div>
+        </div>
+      </section>
+    </div>
+    <footer><span><svg><use href="#lock"/></svg>Ваш каталог привязан к этому браузеру</span><span>Цены и наличие проверяйте на сайте магазина</span></footer>
+  </main>
+
+  <dialog id="manual">
+    <div class="heading"><h2>Добавить товар</h2><button class="close" aria-label="Закрыть">×</button></div>
+    <form id="product-form">
+      <label>Название<input name="name" required maxlength="200" placeholder="Модель или название"></label>
+      <label>Характеристики<textarea name="details" maxlength="800" rows="3" placeholder="Материал, размер, функции"></textarea></label>
+      <div class="fields"><label>Цена за штуку<input name="price" type="number" min="0.01" max="999999999.99" step="0.01" required></label>
+        <label>Валюта<select name="currency" id="manual-currency"></select></label></div>
+      <label>Доступное количество, шт.<input type="number" name="stock" value="0" min="0" max="1000000" required></label>
+      <p class="error" id="manual-error" role="alert"></p>
+      <button class="primary" type="submit">Добавить в каталог</button>
     </form>
-  </div>
-  <div class="panel run">
-    <p class="section-kicker">Новый заказ</p><h2>Запустить анализ</h2>
-    <p>Агенты проверят склад, поставщиков, риски и бюджет. Компанию указывать не нужно.</p>
-    <div class="fields"><label>Товар<select id="product"></select></label></div>
-    <label style="display:block;margin-top:8px;color:var(--muted);font:10px 'DM Mono',monospace;text-transform:uppercase">Количество<input id="qty" type="number" value="1" min="1" style="width:100%;margin-top:7px;border:1px solid var(--line);background:#f8faf5;border-radius:9px;padding:11px;color:var(--ink)"></label>
-    <button id="runButton" class="run-btn" onclick="createOrder()" disabled>Запустить анализ ↗</button>
-    <p id="setupHint" class="empty" style="font-size:12px;padding:8px 0">Сначала импортируйте каталог или добавьте товар.</p>
-    <div id="error" class="error"></div>
-  </div>
-  <div class="panel approval"><h2>Подтверждение человеком</h2><div id="approval"><div class="empty">Нет ожидающих решений.</div></div></div>
-</aside></section>
-</main><script>
-const agentMeta={sales:['↗','Проверка заказа'],inventory:['▦','Остатки'],procurement:['⌁','Поиск поставщиков'],risk:['◌','Оценка риска'],finance:['€','Контроль бюджета'],manager:['✦','Итоговое решение']};
-const agentNames={sales:'Продажи',inventory:'Склад',procurement:'Закупки',risk:'Риски',finance:'Финансы',manager:'Менеджер',human:'Вы'};
-const eventNames={AGENT_SUMMARY:'Итог агента',VALIDATED:'Заказ проверен',SHORTAGE:'Дефицит на складе',RESERVED:'Резерв со склада',SUPPLIERS_FOUND:'Найдены поставщики',RISK_SCORED:'Оценка рисков',RISK_EXPLAINED:'Пояснение рисков',BUDGET_CHECK:'Проверка бюджета',BUDGET_BLOCK:'Превышен бюджет',APPROVAL_REQUIRED:'Нужно подтверждение',AUTO_APPROVED:'Одобрено автоматически',APPROVED:'Подтверждено',REJECTED:'Отклонено',LLM_UNAVAILABLE:'Модель недоступна'};
-let currentWorkflowId=null;let productsForOrder=[];let suppliersForOrder=[];
-function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function plural(value,one,few,many){const n=Math.abs(value)%100,last=n%10;return n>10&&n<20?many:last>1&&last<5?few:last===1?one:many}
-async function json(url,options){const response=await fetch(url,options);if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.detail||`Ошибка запроса: ${response.status}`)}return response.json()}
-function renderAgents(events=[],workflow=null){const seen=new Set(events.map(e=>e.agent));const current=workflow?.status==='WAITING_APPROVAL'?'manager':workflow?.status==='COMPLETED'||workflow?.status==='REJECTED'||workflow?.status==='FAILED'?null:workflow?.current_step;const waiting=workflow?.status==='WAITING_APPROVAL';document.getElementById('agents').innerHTML=Object.entries(agentMeta).map(([name,data])=>`<div class="agent ${seen.has(name)?'done':''} ${current===name?'active':''}"><div class="icon">${data[0]}</div><strong>${agentNames[name]}</strong><small>${data[1]}</small><div class="state">${current===name?(waiting?'ожидает':'работает'):seen.has(name)?'готово':'в очереди'}</div><div class="detail">${seen.has(name)?'✓':''}</div></div>`).join('')}
-function localizedMessage(e){if(e.event_type==='APPROVED')return'Закупка подтверждена человеком.';if(e.event_type==='REJECTED')return'Закупка отклонена человеком.';return e.message}
-function renderEvents(events){document.getElementById('eventCount').textContent=`${events.length} ${plural(events.length,'событие','события','событий')}`;document.getElementById('events').innerHTML=events.length?events.slice().reverse().map(e=>`<div class="event"><div class="event-agent">${esc(agentNames[e.agent]||e.agent)}</div><div><b>${esc(eventNames[e.event_type]||e.event_type.replaceAll('_',' '))}</b><br><span>${esc(localizedMessage(e))}</span></div><div class="tag ${e.event_type==='RISK_EXPLAINED'||e.event_type==='AGENT_SUMMARY'?'llm':''}">${e.event_type==='AGENT_SUMMARY'?(e.payload?.source==='llm'?'ИИ':'ПРАВИЛА'):e.event_type==='RISK_EXPLAINED'?'ИИ':'ЖУРНАЛ'}</div></div>`).join(''):'<div class="empty">Пока нет событий.</div>'}
-function updateMetrics(events){const scores=events.find(e=>e.event_type==='RISK_SCORED')?.payload||[];const best=scores.length?Math.min(...scores.map(x=>x.risk_score)):null;document.getElementById('riskValue').textContent=best===null?'—':best.toFixed(1);document.getElementById('latencyValue').textContent=events.length?`${Math.max(1,Math.round(new Date(events.at(-1).created_at)-new Date(events[0].created_at)))} мс`:'—';renderStory(events)}
-function renderStory(events){if(!events.length)return;const inventory=events.find(e=>e.event_type==='SHORTAGE')?.payload;const offers=events.find(e=>e.event_type==='RISK_SCORED')?.payload||[];const budget=events.find(e=>e.event_type==='BUDGET_CHECK')?.payload;const chosen=events.find(e=>e.event_type==='APPROVAL_REQUIRED'||e.event_type==='AUTO_APPROVED')?.payload?.chosen||events.find(e=>e.event_type==='AUTO_APPROVED')?.payload;document.getElementById('storyTitle').textContent=chosen?`Выбран поставщик: ${chosen.name}`:'Агенты анализируют заказ';document.getElementById('storyLead').textContent=chosen?`Самый низкий риск среди предложений в пределах бюджета €${budget?.budget?.toFixed(0)||'—'}. ${chosen.total>=1000?'Требуется подтверждение: сумма превышает порог €1 000.':'Подтверждение не требуется.'}`:'Решение строится на данных склада и поставщиков.';document.getElementById('decisionGrid').innerHTML=`<div class="decision-card"><h3>01 · Потребность</h3><p>${inventory?`На складе ${inventory.available} ед.; нужно закупить ${inventory.shortage} ед.`:'Заказ проверен; товар есть на складе.'}</p></div><div class="decision-card"><h3>02 · Предложения</h3><div class="offer-list">${offers.length?offers.map(offer=>`<div class="offer ${chosen?.name===offer.name?'best':''}"><b>${esc(offer.name)}</b><span>риск ${Number(offer.risk_score).toFixed(1)}</span><span>€${Number(offer.total).toFixed(2)}</span></div>`).join(''):'<p>Нет подходящих предложений поставщиков.</p>'}</div></div>`}
-async function refresh(workflowId=currentWorkflowId){if(!workflowId)return;try{const [wf,ev]=await Promise.all([json('/workflows/'+workflowId),json('/workflows/'+workflowId+'/events')]);currentWorkflowId=workflowId;const steps={sales:'продажи',inventory:'склад',procurement:'закупки',risk:'риски',finance:'финансы',manager:'менеджер',approval:'подтверждение',completed:'завершён',failed:'ошибка',rejected:'отклонён'};document.getElementById('workflowLabel').textContent=`ЗАКАЗ №${wf.id} · ${steps[wf.current_step]||wf.current_step}`;const statuses={RUNNING:'В РАБОТЕ',WAITING_APPROVAL:'ЖДЁТ ПОДТВЕРЖДЕНИЯ',COMPLETED:'ЗАВЕРШЁН',REJECTED:'ОТКЛОНЁН',FAILED:'ОШИБКА'};document.getElementById('statusValue').textContent=statuses[wf.status]||wf.status;renderAgents(ev,wf);renderEvents(ev);updateMetrics(ev);await refreshApproval(wf.id)}catch(error){document.getElementById('error').textContent=error.message}}
-async function refreshApproval(workflowId){const approvals=await json('/approvals');const a=approvals.find(item=>item.workflow_id===workflowId);const target=document.getElementById('approval');if(!a){target.innerHTML='<div class="empty">Дополнительное подтверждение не требуется.</div>';return}target.innerHTML=a.status==='PENDING'?`<div class="approval-box"><strong>Нужно ваше решение</strong>${esc(a.reason)}<br><b>€${Number(a.amount).toFixed(2)}</b><div class="approval-actions"><button class="approve" onclick="act(${a.id},true)">Подтвердить</button><button class="reject" onclick="act(${a.id},false)">Отклонить</button></div></div>`:`<div class="approval-box"><strong>Решение записано</strong>${a.status==='APPROVED'?'Подтверждено':'Отклонено'}<br>€${Number(a.amount).toFixed(2)}</div>`}
-async function loadLatestWorkflow(){try{const workflow=await json('/workflows/latest');await refresh(workflow.id)}catch(error){if(error.message!=='No workflows found')document.getElementById('error').textContent=error.message}}
-async function loadOptions(url,elementId,emptyLabel){const items=await json(url);const select=document.getElementById(elementId);select.innerHTML=items.map(item=>`<option value="${item.id}">${esc(item.name)}</option>`).join('');if(!items.length)select.innerHTML=`<option value="">${emptyLabel}</option>`;return items}
-async function loadInputs(){const [products,suppliers]=await Promise.all([loadOptions('/products','product','Импортируйте каталог'),json('/suppliers')]);productsForOrder=products;suppliersForOrder=suppliers;updateRunButton()}
-function updateRunButton(){const product=productsForOrder.find(item=>item.id===Number(document.getElementById('product').value));const quantity=Number(document.getElementById('qty').value);const enoughStock=product&&quantity>0&&quantity<=product.stock;const shortage=product?Math.max(quantity-product.stock,0):0;const covered=product&&suppliersForOrder.some(item=>item.product_id===product.id&&item.available_qty>=shortage);const ready=Boolean(product&&quantity>0);document.getElementById('runButton').disabled=!ready;const hint=document.getElementById('setupHint');hint.hidden=ready;if(!product)hint.textContent='Сначала импортируйте каталог или добавьте товар.';else if(!enoughStock&&!covered)hint.textContent='Остатка или данных поставщика может не хватить. Агенты всё равно проанализируют доступные данные.';else hint.textContent=''}
-async function createOrder(){const button=document.getElementById('runButton');button.disabled=true;button.textContent='Агенты анализируют…';document.getElementById('error').textContent='';try{const order=await json('/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:[{product_id:Number(document.getElementById('product').value),quantity:Number(document.getElementById('qty').value)}]})});await refresh(order.workflow_id)}catch(error){document.getElementById('error').textContent=error.message}finally{button.textContent='Запустить анализ ↗';updateRunButton()}}
-document.getElementById('catalogImportForm').addEventListener('submit',async event=>{event.preventDefault();const button=document.getElementById('importButton');const status=document.getElementById('importStatus');button.disabled=true;status.textContent='Загружаем страницу и читаем карточки товаров…';try{const result=await json('/products/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:document.getElementById('catalogUrl').value.trim(),initial_stock:Number(document.getElementById('initialStock').value)})});status.textContent=`Добавлено товаров: ${result.imported_count}. Уже было в каталоге: ${result.skipped_count}.`;await loadInputs()}catch(error){status.textContent=error.message}finally{button.disabled=false}});
-async function initialize(){try{await json('/auth/guest',{method:'POST'});await Promise.all([loadInputs(),loadLatestWorkflow()])}catch(error){document.getElementById('error').textContent=error.message}}
-async function act(id,approved){try{await json('/approvals/'+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({approved})});await refresh()}catch(error){document.getElementById('error').textContent=error.message}}
-document.getElementById('product').addEventListener('change',updateRunButton);document.getElementById('qty').addEventListener('input',updateRunButton);initialize();renderAgents();setInterval(()=>refresh(),5000);
-</script></body></html>
+  </dialog>
+  <dialog id="help-dialog">
+    <div class="heading"><h2>Как работает подбор</h2><button class="close" aria-label="Закрыть">×</button></div>
+    <h3>1. Соберите каталог</h3>
+    <p>Вставьте ссылку на публичную страницу магазина или YML-фид до 2 МБ. Читаем до 500 товаров с одной страницы. Сайтам с авторизацией или загрузкой цен через JavaScript может потребоваться ручной ввод.</p>
+    <h3>2. Задайте условия</h3>
+    <p>Выберите магазин или сравните все источники. Бюджет действует на всё количество в одной валюте. Доставка в цену не входит. Подбор исключает распроданные товары. Фильтр наличия также скроет позиции с неизвестным статусом.</p>
+    <h3>3. Сравните варианты</h3>
+    <p>Локально учитываются слова из названия и описания. Если включён ИИ, модель сравнивает до 24 отобранных предложений по смыслу. Её выводы могут содержать ошибки. Помощник не делает заказов.</p>
+    <p id="model-status"></p>
+    <label id="ai-label" class="switch" hidden><input type="checkbox" id="use-ai" checked>Использовать ИИ для подбора</label>
+  </dialog>
+</body>
+</html>

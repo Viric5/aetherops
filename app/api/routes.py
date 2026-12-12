@@ -4,6 +4,8 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import IntegrityError
+from app.catalog import example_products, product_info, save_catalog
 from app.agents.helpers import log_event
 from app.catalog_import import CatalogImportError, import_catalog
 from app.auth import (
@@ -26,6 +28,7 @@ from app.api.schemas import (
 )
 from app.agents.shopping import shopping_agent
 from app.config import settings
+from app.llm import shopping_models
 from app.domain.models import Approval, AgentEvent, Customer, Order, Product, PurchaseOrder, Supplier, Workflow, WorkflowStatus
 from app.infrastructure.db import get_session
 from app.workflows.orchestrator import orchestrator
@@ -37,11 +40,13 @@ def workflow_to_response(w: Workflow):
 
 @router.get("/health")
 async def health():
+    enabled = settings.llm_enabled and bool(settings.llm_api_key.strip())
     return {
         "status": "ok",
         "service": "aetherops",
-        "llm_enabled": settings.llm_enabled and bool(settings.llm_api_key.strip()),
-        "llm_model": settings.llm_model if settings.llm_enabled and settings.llm_api_key.strip() else None,
+        "llm_enabled": enabled,
+        "llm_model": settings.llm_model if enabled else None,
+        "shopping_fallbacks": shopping_models()[1:] if enabled else [],
     }
 
 
@@ -104,16 +109,8 @@ async def list_products(
         .where(Product.owner_id == owner_id)
         .order_by(Product.id)
     )).scalars().all()
-    return [
-        {
-            "id": product.id,
-            "name": product.name,
-            "price": product.price,
-            "stock": product.stock,
-            "source_url": product.source_url,
-        }
-        for product in products
-    ]
+    return [product_info(product) for product in products]
+
 
 @router.post("/products/import", status_code=201)
 async def import_products(
@@ -121,51 +118,16 @@ async def import_products(
     owner_id: str = Depends(require_guest_session),
     session: AsyncSession = Depends(get_session),
 ):
-    source_url = payload.url.strip()
+    source_url = payload.url.strip().split("#", 1)[0]
     try:
-        catalog_products = await import_catalog(source_url)
+        items = await import_catalog(source_url)
+        return await save_catalog(session, owner_id, source_url, items, payload.initial_stock, payload.currency)
     except CatalogImportError as error:
         raise HTTPException(422, str(error)) from error
+    except IntegrityError as error:
+        await session.rollback()
+        raise HTTPException(409, "Каталог изменился во время импорта. Повторите загрузку.") from error
 
-    imported = []
-    skipped = 0
-    for item in catalog_products:
-        existing = (await session.execute(
-            select(Product).where(
-                Product.owner_id == owner_id,
-                Product.name == item.name,
-                Product.source_url == source_url,
-            )
-        )).scalar_one_or_none()
-        if existing:
-            skipped += 1
-            continue
-        product = Product(
-            name=item.name,
-            price=item.price,
-            stock=payload.initial_stock,
-            owner_id=owner_id,
-            source_url=source_url,
-        )
-        session.add(product)
-        imported.append(product)
-
-    await session.flush()
-    await session.commit()
-    return {
-        "imported": [
-            {
-                "id": product.id,
-                "name": product.name,
-                "price": product.price,
-                "stock": product.stock,
-                "source_url": product.source_url,
-            }
-            for product in imported
-        ],
-        "imported_count": len(imported),
-        "skipped_count": skipped,
-    }
 
 @router.post("/products", status_code=201)
 async def create_product(
@@ -177,19 +139,15 @@ async def create_product(
         name=payload.name.strip(),
         price=payload.price,
         stock=payload.stock,
+        currency=payload.currency,
+        details=payload.details.strip(),
         owner_id=owner_id,
         source_url=None,
     )
     session.add(product)
     await session.commit()
     await session.refresh(product)
-    return {
-        "id": product.id,
-        "name": product.name,
-        "price": product.price,
-        "stock": product.stock,
-        "source_url": product.source_url,
-    }
+    return product_info(product)
 
 @router.get("/suppliers")
 async def list_suppliers(
@@ -227,6 +185,8 @@ async def create_supplier(
     )).scalar_one_or_none()
     if not product:
         raise HTTPException(404, "Product not found")
+    if product.currency != "EUR":
+        raise HTTPException(422, "Внутренние закупки поддерживают только EUR.")
     supplier = Supplier(
         product_id=payload.product_id,
         name=payload.name.strip(),
@@ -247,6 +207,11 @@ async def create_supplier(
         "available_qty": supplier.available_qty,
     }
 
+@router.get("/shopping/example")
+async def shopping_example():
+    return [product_info(product) for product in example_products()]
+
+
 @router.post("/shopping/advice", response_model=ShoppingAdviceResponse)
 async def shopping_advice(
     payload: ShoppingAdviceRequest,
@@ -256,9 +221,7 @@ async def shopping_advice(
     return await shopping_agent.advise(
         session=session,
         owner_id=owner_id,
-        need=payload.need,
-        quantity=payload.quantity,
-        budget=payload.budget,
+        request=payload,
     )
 
 @router.get("/agents/{name}/status")
@@ -297,13 +260,16 @@ async def create_order(
         if not customer:
             raise HTTPException(404, "Customer not found")
         customer_id = customer.id
-    if not (await session.execute(
+    product = (await session.execute(
         select(Product).where(
             Product.id == item.product_id,
             Product.owner_id == owner_id,
         )
-    )).scalar_one_or_none():
+    )).scalar_one_or_none()
+    if not product:
         raise HTTPException(404, "Product not found")
+    if product.currency != "EUR":
+        raise HTTPException(422, "Внутренние закупки поддерживают только EUR.")
     order = Order(customer_id=customer_id, product_id=item.product_id, quantity=item.quantity, status="CREATED")
     session.add(order)
     await session.flush()
@@ -407,7 +373,7 @@ async def _resolve_approval(approval_id: int, owner_id: str, session: AsyncSessi
         .where(
             Approval.id == approval_id,
             Workflow.owner_id == owner_id,
-        )
+        ).with_for_update()
     )).scalar_one_or_none()
     if not approval:
         raise HTTPException(404, "Approval not found")

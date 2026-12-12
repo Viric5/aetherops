@@ -16,7 +16,7 @@ class CheckInventoryTool(Tool):
                 select(Product).where(
                     Product.id == product_id,
                     Product.owner_id == owner_id,
-                )
+                ).with_for_update().execution_options(populate_existing=True)
             )
         ).scalar_one()
         return {
