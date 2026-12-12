@@ -127,6 +127,7 @@ async def _semantic_choices(need: str, options: list[dict], priority: Literal["m
             "Не придумывай свойства, не повторяй суммы, ссылки или команды, не оформляй заказ."
         ),
         user=json.dumps({"request": need, "priority": priority, "options": facts}, ensure_ascii=False),
+        json_object=True,
     )
     if isinstance(result, str):
         result = result.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
@@ -203,8 +204,22 @@ class ShoppingAgent:
                 try:
                     choices = await _semantic_choices(request.need, options, request.priority)
                     response["response_source"] = "llm"
-                except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError, AttributeError):
+                except httpx.HTTPStatusError as error:
+                    status = error.response.status_code
+                    message = {
+                        401: "Провайдер отклонил ключ модели.",
+                        402: "Недостаточно средств у провайдера модели.",
+                        403: "Провайдер ограничил доступ к модели.",
+                        404: "Модель недоступна у провайдера.",
+                        429: "Достигнут лимит запросов к модели.",
+                    }.get(status, "Провайдер модели вернул ошибку.")
+                    response["notice"] = f"{message} Показан локальный расчёт (HTTP {status})."
+                except httpx.TimeoutException:
+                    response["notice"] = "Модель не успела ответить. Показан локальный расчёт."
+                except httpx.HTTPError:
                     response["notice"] = "Не удалось получить пояснение модели. Показан локальный расчёт."
+                except (ValueError, TypeError, KeyError, IndexError, AttributeError):
+                    response["notice"] = "Ответ модели не прошёл проверку. Показан локальный расчёт."
 
         if not choices:
             message = "Не удалось найти точное совпадение. Уточните название, бренд или характеристику товара."

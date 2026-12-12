@@ -186,7 +186,8 @@ async def test_semantic_shortlist_only_accepts_eligible_ids(client, monkeypatch)
     allowed, sold_out = [p["id"] for p in result["imported"][:2]]
     chosen = allowed
 
-    async def model(*, system, user):
+    async def model(*, system, user, json_object):
+        assert json_object is True
         assert SHOP not in user
         assert [p["product_id"] for p in json.loads(user)["options"]] == [allowed]
         return json.dumps({"choices": [{"product_id": chosen, "reason": "Есть ANC для поездок."}]})

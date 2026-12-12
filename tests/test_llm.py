@@ -43,6 +43,11 @@ async def test_openrouter_request_uses_configured_model_and_bearer_key(monkeypat
     assert calls["url"] == "https://openrouter.ai/api/v1/chat/completions"
     assert calls["headers"]["Authorization"] == "Bearer test-key"
     assert calls["body"]["model"] == "google/gemma-4-26b-a4b-it:free"
+    assert "response_format" not in calls["body"]
+    settings.llm_api_key = " Bearer test-key\n"
+    await LLMClient().chat("system", "user", json_object=True)
+    assert calls["headers"]["Authorization"] == "Bearer test-key"
+    assert calls["body"]["response_format"] == {"type": "json_object"}
 
 
 @pytest.mark.asyncio
